@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>組內互評平台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>%%CSS%%
+body.stu-page main{max-width:560px;padding:0}.stu-page .hd{padding-inline:20px}
+#busy{position:fixed;inset:0 0 auto;height:4px;background:var(--hi);z-index:10;animation:b 1s infinite alternate}@keyframes b{from{opacity:.3}}
+body.wait button{pointer-events:none;opacity:.6}@media(prefers-reduced-motion:reduce){#busy{animation:none}}
+</style></head><body>
+<div id="busy" hidden></div>
+<header id="top" hidden><div class="w row sp"><b>組內互評平台</b><nav class="row sm"><button data-a="reload">更新資料</button><button data-a="out">登出</button></nav></div></header>
+<main class="w" id="app"><p style="padding:24px">載入中，請稍候。</p></main><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+const API='';
+const BOOT=__BOOT__;
+const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0'),uid=()=>'n'+Math.random().toString(36).slice(2,8),clone=o=>JSON.parse(JSON.stringify(o));
+const ms=s=>typeof s==='number'?s:Date.parse(s+':00+08:00');
+const tw=s=>new Date(ms(s)+288e5);
+const show=s=>{const d=tw(s);return isNaN(d)?'未設定':`${d.getUTCFullYear()}/${d.getUTCMonth()+1}/${d.getUTCDate()}（${'日一二三四五六'[d.getUTCDay()]}）${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`};
+const day=(n,hh,mm)=>{const d=new Date(Date.now()+288e5+n*864e5);return`${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}T${p2(hh)}:${p2(mm)}`};
+const store={get(k){try{return localStorage.getItem(k)}catch{}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const TK=BOOT.admin?'peer-t':'peer-s-'+BOOT.cid;let token=null;try{token=sessionStorage.getItem(TK)}catch{}
+const setTok=t=>{token=t;try{t?sessionStorage.setItem(TK,t):sessionStorage.removeItem(TK)}catch{}};
+let tt;const toast=m=>{$('toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',3200)};
+let busy=0;
+const once=(fn,a)=>API?fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,a,token})}).then(r=>{if(!r.ok)throw Error();return r.json()}):new Promise((ok,no)=>google.script.run.withSuccessHandler(r=>ok(JSON.parse(r))).withFailureHandler(no).api(JSON.stringify({fn,a,token})));
+/* 全班同時使用時 Google 可能暫時拒絕，讀取與可重複的動作會自動再試 */
+const SAFE=/^(s_|t_load|t_subs|t_set|t_login)/;
+async function call(fn,a={}){busy++;$('busy').hidden=false;document.body.classList.add('wait');
+  try{for(let i=0;;i++){let r;try{r=await once(fn,a)}catch(e){r={ok:false,retry:true,msg:'連線不穩定，請稍後再試一次。'}}
+    if(r.ok)return r.d;if(r.retry&&SAFE.test(fn)&&i<3){await new Promise(z=>setTimeout(z,(1+i)*1200+Math.random()*1500));continue}
+    const e=new Error(r.msg);e.auth=r.auth;throw e}}
+  finally{if(!--busy){$('busy').hidden=true;document.body.classList.remove('wait')}}}
+const sum=a=>a.reduce((x,y)=>x+(y??0),0);
+const isLow=(c,v)=>c.rule==='item'?v.some((x,i)=>x!=null&&x/c.items[i].max*100<c.pass):v.every(x=>x!=null)&&sum(v)<c.pass;
+const openD=x=>{$('dlg').innerHTML=`<div class="st">${x}</div>`;if(!$('dlg').open)$('dlg').showModal()},closeD=()=>{if($('dlg').open)$('dlg').close()};
+const cancel='<button data-a="close">取消</button>',fail=m=>{const e=$('derr');if(e&&$('dlg').open)e.textContent=m;else toast(m)};
+let A={};
+
+/* ================= 教師後台 ================= */
+let S={sems:[],courses:[],subs:{},locked:{}},ui={sem:'',cid:null,tab:'prog',open:[],g:'',f:{},items:null,prev:null};
+const C2=id=>S.courses.find(c=>c.id===id),C=()=>C2(ui.cid),subsOf=c=>S.subs[c.id]||{};
+const groups=c=>[...new Set(c.roster.map(r=>r.g))],who=(c,id)=>c.roster.find(r=>r.id===id)?.name||id;
+const state=c=>{const n=Date.now();if(!c.roster.length)return['待貼名單',''];if(n<ms(c.start))return['尚未開始',''];if(n>ms(c.end))return['已截止',''];return['開放填答中','on']};
+const done=c=>S.subs[c.id]?c.roster.filter(r=>S.subs[c.id][r.id]).length:c.done;
+const locked=(c,id)=>(S.locked[c.id]||[]).includes(id);
+const recv=(c,pid)=>Object.entries(subsOf(c)).filter(([,s])=>s.scores[pid]).map(([rid,s])=>({rid,...s.scores[pid],t:sum(s.scores[pid].v)}));
+const avg=a=>a.length?sum(a)/a.length:null,f1=n=>n==null?'—':n.toFixed(1);
+const stat=(c,p)=>{const r=recv(c,p.id),t=r.map(x=>x.t);return{r,a:avg(t),lo:Math.min(...t),hi:Math.max(...t),low:r.filter(x=>isLow(c,x.v)).length,gap:t.length>1&&Math.max(...t)-Math.min(...t)>=20}};
+const notes=c=>Object.entries(subsOf(c)).filter(([,s])=>s.note);
+const nextSem=s=>{const m=s.match(/^(\d+)-(\d)$/);return m?(m[2]==='1'?m[1]+'-2':(+m[1]+1)+'-1'):''};
+const semOpts=v=>S.sems.map(s=>`<option ${s===v?'selected':''}>${h(s)}</option>`).join('');
+%%VIEWS%%
+%%SLIP%%
+const saveFile=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove()};
+function render(top){const tx=[...document.querySelectorAll('.tabs')].map(e=>e.scrollLeft);if(ui.cid&&!C())ui.cid=null;
+  if(!S.sems.includes(ui.sem))ui.sem=S.sems[0]||'';
+  $('app').innerHTML=ui.cid?course():home();
+  document.querySelectorAll('.tabs').forEach((e,i)=>{e.scrollLeft=tx[i]||0;const s=e.querySelector('[aria-selected=true]');if(s){const l=s.offsetLeft-e.offsetLeft;if(l<e.scrollLeft||l+s.offsetWidth>e.scrollLeft+e.clientWidth)e.scrollLeft=l-40}});
+  if(top)scrollTo(0,0)}
+function tLogin(){$('top').hidden=true;closeD();$('app').innerHTML=`<form id="tl" class="st" style="max-width:380px;margin:8vh auto 0"><h1>教師後台</h1><label>密碼<input id="tpw" type="password" autocomplete="current-password"></label><p class="err" id="lerr" role="alert"></p><button class="go">登入</button></form>`;$('tpw').focus()}
+async function tLoad(){const d=await call('t_load');Object.assign(S,d,{subs:{},locked:{}});if(API)S.url=location.origin+location.pathname;if(ui.cid&&C2(ui.cid))await tSubs(ui.cid);$('top').hidden=false}
+async function tSubs(cid){const d=await call('t_subs',{cid});S.subs[cid]=d.subs;S.locked[cid]=d.locked}
+const adminA={
+  sem(s){ui.sem=s;render()},back(){ui.cid=null;ui.items=null;render(true)},
+  async course(id){await tSubs(id);Object.assign(ui,{cid:id,tab:C2(id).roster.length?'prog':'ros',open:[],g:'',items:null,prev:null,f:{}});render(true)},
+  tab(t){ui.tab=t;ui.items=null;render()},open(id){ui.open=ui.open.includes(id)?ui.open.filter(x=>x!==id):[...ui.open,id];render()},
+  close:closeD,async reload(){ui.items=null;await tLoad();render();toast('已更新')},async out(){const t=call('t_out').catch(()=>{});await t;setTok(null);tLogin()},
+%%ACT%%
+  async semAdd(){ui.sem=await call('t_semAdd',{name:$('ns').value});closeD();await tLoad();render()},
+  async courseAdd(){const id=await call('t_courseAdd',{sem:ui.sem,name:$('nc').value,cls:$('nk').value,start:day(0,0,0),end:day(14,23,59)});closeD();await tLoad();await A.course(id)},
+  async copySem(){const n=await call('t_copySem',{name:$('cn').value,start:$('c1').value,end:$('c2').value,ids:[...document.querySelectorAll('.cc:checked')].map(x=>x.value)});closeD();ui.sem=n;await tLoad();render();toast(`已建立 ${n} 學期，接著貼上新名單即可`)},
+  async delOk(){await call('t_del',{cid:ui.cid});closeD();ui.cid=null;await tLoad();render(true)},
+  async backOk(id){await call('t_back',{cid:ui.cid,id});closeD();await tSubs(ui.cid);render();toast('已退回重填')},
+  async re(id){const c=C();c.roster=await call('t_code',{cid:c.id,id});render();toast(`${who(c,id)} 的新驗證碼是 ${c.roster.find(r=>r.id===id).code}`)},
+  dRe(){openD(`<h2>全部重新產生？</h2><p>已經發出去的驗證碼會立刻失效。已送出的評分不受影響。</p><p class="err" id="derr"></p><div class="row"><button class="go" data-a="reAll">重新產生</button>${cancel}</div>`)},
+  async reAll(){const c=C();c.roster=await call('t_code',{cid:c.id,all:true});closeD();render();toast('已產生新的驗證碼')},
+  async unlock(id){await call('t_unlock',{cid:ui.cid,id});await tSubs(ui.cid);render();toast('已解除鎖定')},
+  copyCode(){copy(tsv([['組別','學號','姓名','驗證碼'],...C().roster.map(r=>[r.g,r.id,r.name,r.code])]),'已複製驗證碼名單')},
+  async test(){const m=await call('t_test');toast(`測試信已寄到 ${m}`)},
+  copyUrl(){copy(S.url+'?c='+ui.cid,'已複製網址')},qrDl(){const s=document.querySelector('.qr svg');if(!s)return toast('QR Code 尚未顯示');s.setAttribute('xmlns','http:'+'/'+'/www.w3.org/2000/svg');const c=C();saveFile(`${c.sem}_${c.name}_QRCode.svg`,s.outerHTML,'image/svg+xml')},
+  async setUrl(){S.url=await call('t_url',{url:$('burl').value});render();toast('已儲存')},
+  rosCheck(){ui.prev=parse(ui.f.ros||'');render()},
+  async rosApply(){const c=C();await tSubs(c.id);const n=Object.keys(subsOf(c)).length;if(n)return openD(`<h2>已有 ${n} 人送出評分</h2><p>更換名單會清除這門課目前的所有評分與留言。只想重新填寫某位同學時，請到「填答進度」退回重填。</p><p class="err" id="derr"></p><div class="row"><button class="bad" data-a="rosOk">清除評分並更換</button>${cancel}</div>`);
+    if(c.roster.length)return openD(`<h2>更換名單？</h2><p>會取代目前的 ${c.roster.length} 人名單，退回重填中的內容也會清除。</p><p class="err" id="derr"></p><div class="row"><button class="go" data-a="rosOk">更換名單</button>${cancel}</div>`);await A.rosOk()},
+  async rosOk(){const c=C();c.roster=await call('t_roster',{cid:c.id,list:ui.prev.list,clear:c.roster.length>0});ui.prev=null;ui.f.ros='';await tSubs(c.id);closeD();render();toast('名單已套用')},
+  itAdd(){ui.items.push({id:uid(),name:'',desc:'',max:10});render()},itDel(i){ui.items.splice(+i,1);render()},
+  async itSave(){const c=C();c.items=await call('t_items',{cid:c.id,items:ui.items});ui.items=null;render();toast('評量項目已儲存')}
+};
+
+/* ================= 學生端 ================= */
+let K,M,D,u={step:'login',peer:null,sent:null,bk:false,lid:''};
+const dkey=()=>'peer-d-'+BOOT.cid+'-'+M.me.k,keep=()=>store.set(dkey(),JSON.stringify({...D,at:Date.now()}));
+const pd=id=>D.scores[id]||={v:M.items.map(()=>null),reason:''};
+const ready=s=>!!s&&s.v.every(x=>x!=null)&&(!isLow(M,s.v)||s.reason.trim().length>=10);
+function enter(d){if(d.token)setTok(d.token);M=d;D={scores:{},note:'',about:'',at:0};let l=null;try{l=JSON.parse(store.get(dkey()))}catch{}
+  const sig=M.items.map(i=>i.id+i.max).join();for(const x of[d.draft,l&&l.sig===sig?l:null])if(x&&x.at>=D.at)D=x;
+  D.sig=sig;for(const k in D.scores)if(!M.peers.some(p=>p.id===k)||D.scores[k].v.length!==M.items.length)delete D.scores[k];
+  if(M.sent)store.del(dkey());Object.assign(u,{step:'list',sent:null});sr(true)}
+const hd=(t,s)=>`<div class="hd"><h2>${t}</h2><p>${s}</p></div>`;
+function sr(top){$('app').innerHTML=stu();if(top)scrollTo(0,0)}
+function stu(){
+  if(K.state!=='開放填答中')return hd(h(K.name),h(K.cls))+`<div class="bd st"><h2>${K.state==='已截止'?'填答已截止':'還沒開放填答'}</h2><p>${K.state==='已截止'?`截止時間是 ${show(K.end)}。如有問題請聯絡老師。`:`開放時間是 ${show(K.start)}。`}</p></div>`;
+  if(!M){const m=K.verify==='mail'&&!u.bk,o=u.sent;return hd(h(K.name)+' 組內互評',`${h(K.cls)}，${show(K.end)} 截止`)+`<form class="bd st" id="sl" novalidate><h2>先確認你的身分</h2>
+    ${m&&o?`<p>驗證碼${o.again?'剛剛已經':'已'}寄到 <b>${h(o.mail)}</b>，10 分鐘內有效。收件匣找不到時，請看看垃圾郵件。</p>`:`<label>學號<input id="lid" autocomplete="off" autocapitalize="characters" value="${h(u.lid)}"></label>`}
+    ${m&&!o?'':`<label>6 碼驗證碼${m?'':'（老師提供）'}<input id="lpw" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>`}<p class="err" id="lerr" role="alert"></p><button class="go full">${m&&!o?'寄驗證碼到我的學校信箱':'開始填寫'}</button>
+    ${m&&o?'<button type="button" class="link" data-a="again">換一個學號，或重新寄送</button>':K.verify==='mail'?`<button type="button" class="link" data-a="bk">${u.bk?'改用學校信箱收驗證碼':'收不到信？使用老師給的備用驗證碼'}</button>`:''}<small>你的評分只有老師看得到，同學不會看到你給的分數和理由。請用自己的身分填寫，送出後會寄確認信給你。</small></form>`}
+  if(M.sent)return hd('已完成送出',`${h(M.me.name)}，${h(M.me.g)}`)+`<div class="bd st"><h2>謝謝你的填寫</h2><p>老師已收到你對 ${M.peers.length} 位組員的評分。</p><p>送出後無法自行修改。如果需要更正，請聯絡老師退回重填。</p><p>確認信會寄到 ${h(M.mail)}。如果你收到確認信卻沒有填寫過，請立刻告訴老師。</p><button class="full" data-a="sout">離開</button></div>`;
+  const ps=M.peers,ok=ps.filter(p=>ready(D.scores[p.id])).length;
+  if(u.step==='peer'){const p=ps.find(x=>x.id===u.peer),s=pd(p.id),low=isLow(M,s.v);
+    return hd(`評量 ${h(p.name)}`,`第 ${ps.indexOf(p)+1} 位，共 ${ps.length} 位`)+`<div class="bd">${M.items.map((it,i)=>{const v=s.v[i];return`<div class="score"><div class="row sp" style="flex-wrap:nowrap"><b>${h(it.name)}</b><output id="o${i}" class="${v==null?'no':''}" style="flex:none">${v==null?'未評分':`${v} / ${it.max}`}</output></div><small>${h(it.desc)}</small><div class="sl"><button data-a="step:${i}.-1" aria-label="${h(it.name)}減 1 分">−</button><input id="r${i}" type="range" class="${v==null?'untouched':''}" min="0" max="${it.max}" value="${v??Math.round(it.max/2)}" data-r="${i}" aria-label="${h(it.name)}，滿分 ${it.max}"><button data-a="step:${i}.1" aria-label="${h(it.name)}加 1 分">＋</button></div></div>`}).join('')}
+    <div class="row sp" style="padding:16px 0"><b>總分</b><span class="big ${low?'low-t':''}" id="ptot">${sum(s.v)}</span></div><div class="lowbox" id="lowb" ${low?'':'hidden'}><p class="err">${M.rule==='item'?`有項目低於 ${M.pass}%`:`總分低於 ${M.pass} 分`}，請寫出理由</p><label>理由（至少 10 個字）<textarea id="reason" maxlength="800" placeholder="請寫具體事實，例如缺席次數、哪項工作未完成">${h(s.reason)}</textarea></label></div></div><div class="ft"><p class="err" id="perr" role="alert"></p><button class="go" data-a="peerOk">完成這位同學</button><button class="link" data-a="list">先回組員列表</button></div>`}
+  if(u.step==='note')return hd('給老師的話','選填，只有老師看得到')+`<div class="bd st"><p>有特別想讓老師知道的事嗎？例如組員合作上的困難、某位同學的特殊狀況，或值得肯定的表現。</p><label>想說的內容<textarea id="note" rows="7" maxlength="2000">${h(D.note)}</textarea></label><label>跟哪位組員有關<select id="about"><option value="">不指定</option>${ps.map(p=>`<option value="${h(p.id)}" ${D.about===p.id?'selected':''}>${h(p.name)}</option>`).join('')}</select></label></div><div class="ft"><button class="go" data-a="review">下一步，檢查並送出</button><button class="link" data-a="list">回組員列表</button></div>`;
+  if(u.step==='review')return hd('送出前檢查',`${h(M.me.name)}，${h(M.me.g)}`)+`<div class="bd st">${ps.map(p=>{const s=D.scores[p.id];return`<button class="peer" data-a="peer:${h(p.id)}"><span><b>${h(p.name)}</b><br><small>${isLow(M,s.v)?'已填理由，':''}點一下可修改</small></span><span class="big ${isLow(M,s.v)?'low-t':''}">${sum(s.v)}</span></button>`}).join('')}<div><b>給老師的話</b><p style="white-space:pre-wrap;overflow-wrap:anywhere">${h(D.note.trim()||'沒有留言')}</p><button class="link" data-a="note">修改留言</button></div></div><div class="ft"><p class="err" id="perr" role="alert"></p><small>送出後不能自行修改。</small><button class="go" data-a="submit">確認送出</button></div>`;
+  return hd(`${h(M.me.name)}，你好`,`${h(M.me.g)}，${show(K.end)} 截止`)+`<div class="bd st"><div><h2>評量你的組員</h2><p>已完成 ${ok} / ${ps.length} 位</p></div>${ps.map(p=>{const s=D.scores[p.id],r=ready(s);return`<button class="peer" data-a="peer:${h(p.id)}"><b>${h(p.name)}</b><span class="pen ${r?'':'on'}">${r?`已評 ${sum(s.v)} 分`:s?.v.some(x=>x!=null)?'未填完':'尚未評量'}</span></button>`}).join('')}</div><div class="ft"><button class="go" data-a="note" ${ok<ps.length?'disabled':''}>${ok<ps.length?`還有 ${ps.length-ok} 位尚未評量`:'下一步'}</button><button class="link" data-a="sout">離開，稍後再填</button></div>`}
+function setScore(i,v){const s=pd(u.peer),it=M.items[i];s.v[i]=Math.max(0,Math.min(it.max,v));const o=$('o'+i),r=$('r'+i),low=isLow(M,s.v);o.className='';o.textContent=`${s.v[i]} / ${it.max}`;r.className='';r.value=s.v[i];$('ptot').textContent=sum(s.v);$('ptot').classList.toggle('low-t',low);$('lowb').hidden=!low;$('perr').textContent='';keep()}
+const stuA={
+  again(){u.sent=null;sr()},bk(){u.lid=$('lid')?.value||'';u.bk=!u.bk;u.sent=null;sr()},
+  list(){u.step='list';sr(true)},note(){u.step='note';sr(true)},review(){u.step='review';sr(true)},peer(id){u.step='peer';u.peer=id;sr(true)},
+  step(a){const[i,d]=a.split('.').map(Number),s=pd(u.peer);setScore(i,(s.v[i]??Math.round(M.items[i].max/2))+d)},
+  peerOk(){const s=pd(u.peer),x=s.v.findIndex(v=>v==null);if(x>=0){$('perr').textContent=`「${M.items[x].name}」還沒評分。`;return}if(!ready(s)){$('perr').textContent=`理由還差 ${10-s.reason.trim().length} 個字。`;$('reason').focus({preventScroll:true});$('lowb').scrollIntoView({block:'center'});return}
+    const nx=M.peers.find(p=>!ready(D.scores[p.id]));if(nx)A.peer(nx.id);else A.list();toast('已完成一位')},
+  async submit(){try{await call('s_submit',{items:M.items.map(i=>i.id+':'+i.max),scores:D.scores,note:D.note,about:D.about});store.del(dkey());M.sent=true;sr(true)}catch(e){if(e.auth)throw e;$('perr').textContent=e.message}},
+  async sout(){await call('s_out').catch(()=>{});setTok(null);M=null;Object.assign(u,{step:'login',sent:null,bk:false,lid:''});sr(true)}
+};
+
+/* ================= 事件與啟動 ================= */
+function oops(e){if(e.auth){setTok(null);if(BOOT.admin){tLogin();$('lerr').textContent=e.message}else{M=null;Object.assign(u,{step:'login',sent:null});sr(true);$('lerr').textContent=e.message}}else if(e.message)fail(e.message)}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(b){if(busy)return;const t=b.dataset.a,i=t.indexOf(':');try{await A[i<0?t:t.slice(0,i)](i<0?undefined:t.slice(i+1))}catch(x){oops(x)}return}if(e.target.dataset?.r)setScore(+e.target.dataset.r,+e.target.value)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.r)setScore(+d.r,+t.value);if(d.k)ui.f[d.k]=t.value;if(d.it){const[i,k]=d.it.split('.');ui.items[i][k]=t.value;const n=sum(ui.items.map(x=>+x.max||0));$('tot').textContent=n+' / 100';$('tot').classList.toggle('low-t',n!==100)}
+  if(t.id==='reason'){pd(u.peer).reason=t.value;keep()}if(t.id==='note'){D.note=t.value;keep()}if(t.id==='about'){D.about=t.value;keep()}});
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;if(d.c==='g'){ui.g=t.value;render()}if(d.c==='cs')A.dCopy(t.value);
+  if(d.set){const c=C();try{c[d.set]=await call('t_set',{cid:c.id,k:d.set,v:t.value});render();toast('已儲存')}catch(x){render();oops(x)}}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const bad=m=>{$('lerr').textContent=m};bad('');
+  try{if(e.target.id==='tl'){setTok(await call('t_login',{pw:$('tpw').value}));await tLoad();return render(true)}
+    if(!u.sent)u.lid=$('lid').value.trim();if(!u.lid)return bad('請輸入學號。');
+    if(K.verify==='mail'&&!u.bk&&!u.sent){u.sent=await call('s_send',{cid:K.id,id:u.lid});sr();$('lpw').focus();return}
+    const code=$('lpw').value.trim();if(!/^\d{6}$/.test(code))return bad('請輸入 6 碼數字。');enter(await call('s_login',{cid:K.id,id:u.lid,code,bk:u.bk}))
+  }catch(x){bad(x.message)}});
+(async()=>{try{
+  if(BOOT.admin){A=adminA;const q=document.createElement('script');q.src='https:'+'/'+'/cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';q.integrity='%%SRI%%';q.crossOrigin='anonymous';document.head.append(q);
+    if(!token)return tLogin();try{await tLoad();render()}catch(e){if(!e.auth)throw e;oops(e)}return}
+  A=stuA;document.body.classList.add('stu-page');
+  if(!BOOT.cid){$('app').innerHTML=hd('組內互評平台','')+'<div class="bd"><p>請掃描老師提供的課程 QR Code 進入。</p></div>';return}
+  K=await call('s_info',{cid:BOOT.cid});if(token&&K.state==='開放填答中'){try{return enter(await call('s_me',{cid:K.id}))}catch(e){setTok(null)}}sr()
+}catch(e){$('app').innerHTML=`<div class="bd st"><h2>無法開啟</h2><p>${h(e.message)}</p></div>`}})();
+</script></body></html>

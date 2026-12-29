@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>組內互評平台安裝說明</title>
+<meta name="claude:search" content="組內互評平台正式版的安裝步驟。老師依序建立 Google 試算表、用按鈕複製兩份程式貼到 Apps Script、設定密碼、部署並測試，可勾選已完成的步驟。湖水綠配色的逐步教學。Setup guide, installation checklist.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121716);--ink:light-dark(#1f2b2b,#edf2f1);--dim:light-dark(#566363,#aab8b6);--line:light-dark(#d6e2e0,#344240);--soft:light-dark(#edf6f4,#1b2826);--field:light-dark(#1c6b70,#134a4e);--blue:light-dark(#17656a,#8fd6d3);--btn:light-dark(#1c6b70,#28797d);--hi:light-dark(#ffdfcf,#5b3728);--hink:light-dark(#6f2f17,#ffdfcf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.w{max-width:820px;margin:auto;padding-inline:max(18px,3vw)}header{background:var(--field);color:#fff;padding-block:36px 28px}h1{font-size:clamp(30px,5vw,42px);line-height:1.15;margin:0 0 10px;font-weight:900}h2{font-size:22px;line-height:1.35;margin:0}p{margin:0}
+#prog{background:var(--soft);padding-block:12px;position:sticky;top:0;z-index:2}#prog div div{height:10px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}#prog i{display:block;height:100%;background:var(--btn);width:0}
+section{padding:28px 0;border-bottom:1.5px solid var(--line);display:grid;gap:14px}section.ok h2{color:var(--dim)}
+ol,ul{margin:0;padding-left:1.4em;display:grid;gap:8px}b{font-weight:700}code{background:var(--soft);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere;font-size:15px}
+button{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border:0;border-radius:8px;background:var(--btn);color:#fff;cursor:pointer;justify-self:start}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500;cursor:pointer}input{width:24px;height:24px;accent-color:var(--btn);flex:none}
+.tip{background:var(--hi);color:var(--hink);border-radius:8px;padding:12px 16px}a{color:var(--blue)}textarea{width:100%;height:160px;font:13px/1.4 monospace}
+</style></head><body>
+<header><div class="w"><h1>組內互評平台安裝說明</h1><p>請用電腦操作，登入學校的 Google 帳號，照順序做完 6 個步驟。只需要安裝一次，之後每學期直接使用。</p></div></header>
+<div id="prog"><div class="w"><span id="pt">已完成 0 / 6 步</span><div><i id="pb"></i></div></div></div>
+<main class="w">
+<section><h2>步驟 1：建立試算表</h2><ol><li>確認瀏覽器登入的是<b>學校帳號</b>，打開 <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> 建立空白試算表。</li><li>左上角命名為「組內互評平台」。</li><li>上方選單按<b>擴充功能</b>，再按 <b>Apps Script</b>，會開啟新分頁。</li></ol><p class="tip">這份試算表會存放學生名單和評分，請不要分享給別人。</p></section>
+<section><h2>步驟 2：貼上第一份程式</h2><ol><li>按下面的按鈕複製。</li><li>到 Apps Script，點左側的<b>程式碼.gs</b>，全選並刪除原有內容，再貼上。</li></ol><button data-f="code.txt" disabled>複製第一份程式</button></section>
+<section><h2>步驟 3：貼上第二份程式</h2><ol><li>在 Apps Script 左側「檔案」旁按<b>＋</b>，選 <b>HTML</b>。</li><li>檔名輸入 <code>Index</code>（I 要大寫，不用加 .html），按 Enter。</li><li>按下面的按鈕複製，全選並刪除原有內容，再貼上。</li><li>按上方的<b>儲存</b>圖示。</li></ol><button data-f="page.txt" disabled>複製第二份程式</button></section>
+<section><h2>步驟 4：設定教師密碼</h2><ol><li>回到試算表分頁，<b>重新整理</b>，等幾秒，上方會多出「互評平台」選單。</li><li>按<b>互評平台</b>，再按<b>1. 初始設定／更改教師密碼</b>。</li><li>第一次會要求授權，選學校帳號並允許。如果顯示「Google 尚未驗證這個應用程式」，按<b>進階</b>，再按<b>前往（專案名稱）</b>。這是你自己貼上的程式，所以會出現這個提醒。</li><li>授權後<b>再按一次</b>同一個選單，輸入至少 8 個字的密碼。</li></ol></section>
+<section><h2>步驟 5：部署成網頁</h2><ol><li>回到 Apps Script，右上角按<b>部署</b>，再按<b>新增部署作業</b>。</li><li>按齒輪，選<b>網頁應用程式</b>。</li><li>「執行身分」選<b>我</b>。</li><li>「誰可以存取」選<b>所有人</b>（不是「所有已登入 Google 帳戶的使用者」）。</li><li>按<b>部署</b>，複製「網頁應用程式」的網址（結尾是 <code>/exec</code>）。</li><li>回到試算表，按「互評平台」選單的<b>2. 設定／顯示教師後台網址</b>，貼上剛才的網址。畫面會顯示你的教師後台網址，請記下來。</li></ol><p class="tip">如果沒有「所有人」可以選，表示學校限制對外開放。可以先選「學校內的所有人」，學生就要先登入學校的 Google 帳號才能填；或請資訊單位協助開放。</p></section>
+<section><h2>步驟 6：登入並試跑一次</h2><ol><li>打開上一步顯示的教師後台網址（結尾是 <code>/exec?p=admin</code>）。建議加入書籤。</li><li>新增學期和課程，先貼一份<b>測試名單</b>：兩個人同一組，其中一人的學號和信箱填你自己的。標題列要有「組別、學號、姓名、信箱」。</li><li>到「身分驗證」，確認學校信箱 @ 後面的網址正確，按<b>寄測試信給我自己</b>。</li><li>到「QR Code」，用<b>沒有登入學校帳號的手機</b>掃描，試著收驗證碼、評分並送出。</li><li>都正常後刪除測試課程，再建立真正的課程並貼上名單。</li></ol><p class="tip">先請一兩位學生確認驗證信有寄到，沒有進垃圾郵件，再開放給全班。</p></section>
+<section style="border:0" class="x"><h2>常見狀況</h2><ul><li><b>忘記教師密碼：</b>回試算表按「互評平台」選單，重新設定就好，資料不會消失。</li><li><b>找不到後台網址：</b>試算表選單的「2. 設定／顯示教師後台網址」。</li><li><b>出現「很抱歉，目前無法開啟這個檔案」：</b>網址不對。請到 Apps Script 的「部署」、「管理部署作業」重新複製網址，再貼到試算表選單的第 2 項。</li><li><b>以後要更新程式：</b>貼上新程式並儲存後，按「部署」、「管理部署作業」、鉛筆圖示，版本選「新版本」再部署。這樣網址和 QR Code 不會改變。</li><li><b>學生說系統忙碌：</b>全班同時送出時，Google 可能短暫限制，畫面會自動重試，學生填的內容會保留。</li><li><b>學生資料：</b>只存在你的試算表。試算表的編輯者都看得到內容，也能改密碼，所以不要新增共用者。</li></ul></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),K='peer-install',T={};let d=[];try{d=JSON.parse(localStorage.getItem(K))||[]}catch{}
+const S=[...document.querySelectorAll('section:not(.x)')];
+const up=()=>{const n=S.filter((_,i)=>d[i]).length;$('pt').textContent=`已完成 ${n} / 6 步`;$('pb').style.width=n/6*100+'%';S.forEach((s,i)=>s.classList.toggle('ok',!!d[i]));try{localStorage.setItem(K,JSON.stringify(d))}catch{}};
+S.forEach((s,i)=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" id="s${i}">這一步完成了`;s.append(l);const c=l.firstChild;c.checked=!!d[i];c.onchange=()=>{d[i]=c.checked;up()}});up();
+document.querySelectorAll('[data-f]').forEach(b=>{const t=b.textContent;fetch(b.dataset.f).then(r=>{if(!r.ok)throw 0;return r.text()}).then(x=>{T[b.dataset.f]=x;b.disabled=false}).catch(()=>b.textContent='程式載入失敗，請重新整理');
+ b.onclick=async()=>{const x=T[b.dataset.f];try{await navigator.clipboard.writeText(x);b.textContent='已複製，請去貼上';setTimeout(()=>b.textContent=t,4000)}catch{if(!b.nextElementSibling?.matches('textarea')){const a=document.createElement('textarea');a.readOnly=true;a.value=x;a.setAttribute('aria-label','程式內容，請按 Ctrl+C 複製');b.after(a)}b.nextElementSibling.focus();b.nextElementSibling.select();b.textContent='已選取，請按 Ctrl+C 複製'}}});
+}</script></body></html>

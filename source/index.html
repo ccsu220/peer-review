@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>組內互評平台示範版</title>
+<meta name="claude:search" content="組內互評平台的操作示範。老師在後台建立學期與課程、貼上分組名單、設定評量項目與期限、查看進度與結果並匯出；學生在手機畫面確認身分後，為同組同學評分並送出，低於 60 分需寫理由，也可留言給老師。學生以寄到學校信箱的驗證碼登入。預設湖水綠配色，可切換三種，資料皆為虛構。Peer evaluation form, peer review survey demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121716);--ink:light-dark(#1f2b2b,#edf2f1);--dim:light-dark(#566363,#aab8b6);--line:light-dark(#d6e2e0,#344240);--soft:light-dark(#edf6f4,#1b2826);--field:light-dark(#1c6b70,#134a4e);--blue:light-dark(#17656a,#8fd6d3);--btn:light-dark(#1c6b70,#28797d);--red:light-dark(#b8362a,#ff9c90);--redbg:light-dark(#fcebe8,#40201c);--hi:light-dark(#ffdfcf,#5b3728);--hink:light-dark(#6f2f17,#ffdfcf)}
+:root[data-c=berry]{--bg:light-dark(#fff,#181215);--ink:light-dark(#2e2128,#f4edf0);--dim:light-dark(#6b5862,#bfabb4);--line:light-dark(#e8d8df,#46343c);--soft:light-dark(#f9f0f4,#2a1d23);--field:light-dark(#8a3b62,#5c2741);--blue:light-dark(#86375d,#f0a9c8);--btn:light-dark(#8a3b62,#a04a74);--hi:light-dark(#d9eee2,#24463a);--hink:light-dark(#1c5038,#d9eee2)}
+:root[data-c=mist]{--bg:light-dark(#fff,#12161b);--ink:light-dark(#212b36,#ecf0f5);--dim:light-dark(#576372,#a9b5c3);--line:light-dark(#d7e0e9,#343f4b);--soft:light-dark(#eff4f8,#1c252e);--field:light-dark(#3e6185,#294461);--blue:light-dark(#365a7f,#a5c8ea);--btn:light-dark(#3e6185,#4a7199);--hi:light-dark(#ffe6c9,#553d20);--hink:light-dark(#68400f,#ffe6c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4.5vw,40px);line-height:1.15;font-weight:900}h2{font-size:22px;line-height:1.3;font-weight:700}h3{font-size:17px;font-weight:700}
+small,.dim{color:var(--dim)}small{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500;cursor:pointer}
+button:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:700}
+button.bad{color:var(--red);border-color:currentColor}
+button.link{border:0;background:none;padding:8px 0;color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input:not([type=range],[type=checkbox]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:110px;resize:vertical;display:block}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--btn);flex:none}
+label{display:grid;gap:5px;font-weight:500}label.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400}
+.w{max-width:1160px;margin:auto;padding-inline:max(16px,2.5vw)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}.st{display:grid;gap:16px;align-content:start}.sm{gap:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+#top{background:var(--field);color:#fff}#top .w{padding-block:12px}
+#top button{background:transparent;color:#fff;border-color:#ffffff66}#top :focus-visible{outline-color:#fff}#top button[aria-pressed=true]{background:#fff;color:#1f2b2b;border-color:#fff;font-weight:700}
+#top b{font-size:18px}
+.note{background:var(--soft);color:var(--ink);font-size:14px;padding-block:7px}
+main{padding-block:28px 72px}
+.pen{display:inline-block;padding:1px 9px;border-radius:4px;font-size:14px;font-weight:500;background:var(--soft);white-space:nowrap}.pen.on{background:var(--hi);color:var(--hink)}.pen.low{background:var(--redbg);color:var(--red)}
+.sw{width:44px;min-height:32px;padding:0;border:2px solid var(--bg)}.sw[aria-pressed=true]{outline:2.5px solid var(--ink)}
+.mail{border:1.5px dashed var(--line);background:var(--soft);border-radius:8px;padding:14px}.code{font-size:28px;font-weight:900;letter-spacing:.12em}
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0}.slips>div{border:1px dashed var(--dim);padding:12px 14px;margin:0 -1px -1px 0}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line)}.tabs button{flex:none;border:0;border-bottom:4px solid transparent;border-radius:0;padding-inline:13px;background:none}.tabs [aria-selected=true]{border-color:var(--blue);color:var(--blue);font-weight:700}
+.bar{height:12px;border-radius:3px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--btn)}.bar i.low{background:var(--red)}
+.course{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px 0;border-bottom:1.5px solid var(--line)}
+.big{font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border-radius:10px}.stats>div{padding:16px 18px}
+.box{border:1.5px solid var(--line);border-radius:10px;padding:18px}
+.err{color:var(--red);font-weight:500}.lowbox{background:var(--redbg);border-radius:8px;padding:14px}.lowbox .err{margin-bottom:6px}
+.person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);min-height:52px}
+.res{width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) 56px minmax(0,1.5fr) minmax(0,1fr) 20px;gap:14px;align-items:center;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 4px;background:none}
+.res b{font-size:20px;font-variant-numeric:tabular-nums}.low-t{color:var(--red)}
+.det{background:var(--soft);padding:14px 16px;border-radius:8px;margin-bottom:12px}.det>div+div{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 84px 76px;gap:10px;align-items:end}
+.gbar{display:grid;grid-template-columns:72px minmax(0,1fr) 48px;gap:12px;align-items:center}
+blockquote{margin:0;padding:14px 16px;background:var(--soft);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{border:0;border-radius:14px;padding:24px;width:min(560px,calc(100vw - 24px));max-height:90vh;overflow:auto;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0a0d1caa}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151a2e;color:#fff;border:1px solid #ffffff44;padding:10px 18px;border-radius:8px;max-width:90vw;z-index:9}#toast:empty{display:none}
+.qr{background:#fff;padding:10px;width:200px;border-radius:8px;border:1.5px solid var(--line)}.qr svg{display:block;width:100%;height:auto}
+.stu{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(24px,5vw,80px);align-items:start}
+.phone{border:10px solid #26302f;border-radius:44px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1.5px var(--line)}
+.scr{height:720px;overflow-y:auto;display:flex;flex-direction:column}
+.hd{background:var(--field);color:#fff;padding:26px 20px 18px}.hd h2{font-size:24px}.hd p{font-size:14px;opacity:.95}
+.bd{padding:20px;flex:1}.ft{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px}.ft button,.full{width:100%;min-height:50px}
+.peer{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:14px 16px;min-height:64px}
+.score{padding:14px 0;border-bottom:1px solid var(--line)}.score output{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}.score output.no{font-size:15px;font-weight:500;color:var(--dim)}
+.sl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center}.sl button{padding:0;font-size:22px}
+input[type=range]{width:100%;height:44px;accent-color:var(--btn);touch-action:pan-y;margin:0}.untouched{opacity:.45}
+[hidden]{display:none!important}
+@media(max-width:860px){.stu{grid-template-columns:minmax(0,1fr);gap:20px}.stu .phone{order:-1;border:0;border-radius:0;margin:-28px max(-16px,-2.5vw) 0;margin-inline:calc(-1*max(16px,2.5vw));box-shadow:none}.scr{height:auto}}
+@media(max-width:640px){.course{grid-template-columns:minmax(0,1fr);gap:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.item{grid-template-columns:minmax(0,1fr) 84px;padding-bottom:14px;border-bottom:1px solid var(--line)}.item label:nth-child(2){grid-column:1/-1;order:3}.item button{order:4;grid-column:1/-1}.res{grid-template-columns:minmax(0,1fr) 50px 20px;gap:6px 10px}.res .rg{grid-row:2;grid-column:1/3}.res .fl{grid-row:3;grid-column:1/-1}.res .ar{grid-row:1;grid-column:3}}
+</style></head><body>
+<header id="top"><div class="w row sp"><b>組內互評平台</b><nav class="row sm"><button id="m-t" data-a="mode:t">教師後台</button><button id="m-s" data-a="mode:s">學生手機畫面</button></nav></div></header>
+<div class="note"><div class="w row sp"><span>示範版，資料皆為虛構，請勿貼上真實名單。</span><span class="row sm">配色<button class="sw" data-a="pal:" aria-label="湖水綠" title="湖水綠" style="background:#1c6b70"></button><button class="sw" data-a="pal:berry" aria-label="莓果紅" title="莓果紅" style="background:#8a3b62"></button><button class="sw" data-a="pal:mist" aria-label="霧藍" title="霧藍" style="background:#3e6185"></button></span><button class="link" style="color:inherit;min-height:32px;padding:0;text-decoration:underline" data-a="reset">重置示範資料</button></div></div>
+<main class="w" id="app"></main><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>{
+const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'x'+Math.random().toString(36).slice(2,9),p2=n=>String(n).padStart(2,'0');
+const loc=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const day=(n,hh,mm)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(hh,mm,0,0);return loc(d)};
+const show=s=>{const d=new Date(s);return isNaN(d)?'未設定':`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${p2(d.getHours())}:${p2(d.getMinutes())}`};
+const pin=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),clone=o=>JSON.parse(JSON.stringify(o));
+const KEY='peer-demo-1',DOM='student.example.edu';
+const baseItems=()=>[['出席與準時','準時參加討論，缺席會事先告知',20],['工作完成度','如期完成分配的工作，品質良好',30],['溝通合作','願意傾聽、協調，尊重組員意見',25],['主動與貢獻','主動提出想法並協助解決問題',25]].map(([name,desc,max])=>({id:uid(),name,desc,max}));
+const NAMES=[['林小安','陳小宇','黃小晴','張小凱'],['李小彤','吳小傑','蔡小恩','劉小楓'],['許小月','鄭小齊','謝小米','洪小光','郭小雨']];
+const sampleRoster=pre=>NAMES.flatMap((g,i)=>g.map((name,j)=>({id:pre+(i+1)+p2(j+1),name,g:'第'+(i+1)+'組',code:pin()})));
+function seed(){
+  const mk=(o)=>({id:uid(),pass:60,rule:'total',verify:'mail',dom:DOM,items:baseItems(),roster:[],...o});
+  const a=mk({id:'p1',sem:'115-1',name:'專題製作',cls:'三年甲班',start:day(-6,8,0),end:day(8,23,59),roster:sampleRoster('S1')});
+  const b=mk({id:'p2',sem:'115-1',name:'溝通與表達',cls:'二年乙班',start:day(12,8,0),end:day(26,23,59)});
+  const c=mk({id:'p0',sem:'114-2',name:'專題製作',cls:'三年乙班',start:day(-210,8,0),end:day(-196,23,59),roster:sampleRoster('S0')});
+  
+  const lvl={'林小安':.92,'陳小宇':.86,'黃小晴':.9,'張小凱':.62,'李小彤':.94,'吳小傑':.88,'蔡小恩':.84,'劉小楓':.8,'許小月':.9,'鄭小齊':.78,'謝小米':.87,'洪小光':.95,'郭小雨':.83},subs={};
+  const fill=(co,skip,off)=>{subs[co.id]={};co.roster.forEach((r,ri)=>{if(skip.includes(r.name))return;const scores={};co.roster.forEach((p,pi)=>{if(p.g!==r.g||p.id===r.id)return;scores[p.id]={v:co.items.map((it,k)=>Math.min(it.max,Math.round(it.max*(lvl[p.name]+off+(((ri*7+pi*3+k*5)%9)-4)/50)))),reason:''}});subs[co.id][r.id]={at:new Date(co.start).getTime()+(ri+1)*7.3e6,scores,note:'',about:''}})};
+  fill(a,['林小安','劉小楓','郭小雨'],0);fill(c,[],-.03);
+  const id=n=>a.roster.find(r=>r.name===n).id,A=subs.p1;
+  A[id('黃小晴')].scores[id('張小凱')]={v:[7,13,12,12],reason:'三次小組討論缺席兩次，負責的資料整理到截止前一天才交，內容需要其他組員重做。'};
+  Object.assign(A[id('黃小晴')],{about:id('張小凱'),note:'張小凱很少回覆群組訊息，我們不確定他是不是遇到困難，想請老師私下關心一下。'});
+  Object.assign(A[id('謝小米')],{note:'洪小光這次幫大家整合簡報，付出特別多，想讓老師知道。',about:id('洪小光')});
+  for(const cid in subs)for(const r in subs[cid])for(const p in subs[cid][r].scores){const s=subs[cid][r].scores[p];if(s.v.reduce((x,y)=>x+y,0)<60&&!s.reason)s.reason='分配的工作有幾項沒有如期完成，討論時也較少參與。'}
+  return{v:2,sems:['115-1','114-2'],courses:[a,b,c],subs,drafts:{},locks:{}};
+}
+let S,ui={mode:'t',sem:'115-1',cid:null,tab:'prog',open:[],g:'',f:{},stu:{cid:'p1',rid:null,step:'login',peer:null}};
+try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!S?.courses)S=seed();
+const up=()=>{if(S.v===2)return;S.v=2;S.locks={};S.pal=S.pal||'';S.courses.forEach(c=>{c.verify='mail';c.dom=DOM;c.roster.forEach(r=>r.code=pin())})};up();
+const mailOf=(c,r)=>r.mail||r.id.toLowerCase()+'@'+c.dom,mask=m=>m.replace(/^(.{2}).*@/,'$1***@');
+const lk=(c,id)=>(S.locks[c.id]||={})[id]||={n:0,until:0},locked=(c,id)=>(S.locks[c.id]?.[id]?.until||0)>Date.now();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let tt;const toast=m=>{$('toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',2600)};
+const C=()=>S.courses.find(c=>c.id===ui.cid),SC=()=>S.courses.find(c=>c.id===ui.stu.cid);
+const sum=a=>a.reduce((x,y)=>x+(y??0),0),subsOf=c=>S.subs[c.id]||{};
+const groups=c=>[...new Set(c.roster.map(r=>r.g))];
+const peers=(c,rid)=>{const me=c.roster.find(r=>r.id===rid);return me?c.roster.filter(r=>r.g===me.g&&r.id!==rid):[]};
+const who=(c,id)=>c.roster.find(r=>r.id===id)?.name||id;
+const state=c=>{const n=Date.now();if(!c.roster.length)return['待貼名單',''];if(n<new Date(c.start))return['尚未開始',''];if(n>new Date(c.end))return['已截止',''];return['開放填答中','on']};
+const isLow=(c,v)=>c.rule==='item'?v.some((x,i)=>x!=null&&x/c.items[i].max*100<c.pass):v.every(x=>x!=null)&&sum(v)<c.pass;
+const done=c=>c.roster.filter(r=>subsOf(c)[r.id]).length;
+const recv=(c,pid)=>Object.entries(subsOf(c)).filter(([,s])=>s.scores[pid]).map(([rid,s])=>({rid,...s.scores[pid],t:sum(s.scores[pid].v)}));
+const avg=a=>a.length?sum(a)/a.length:null,f1=n=>n==null?'—':n.toFixed(1);
+const stat=(c,p)=>{const r=recv(c,p.id),t=r.map(x=>x.t);return{r,a:avg(t),lo:Math.min(...t),hi:Math.max(...t),low:r.filter(x=>isLow(c,x.v)).length,gap:t.length>1&&Math.max(...t)-Math.min(...t)>=20}};
+const notes=c=>Object.entries(subsOf(c)).filter(([,s])=>s.note);
+const nextSem=s=>{const m=s.match(/^(\d+)-(\d)$/);return m?(m[2]==='1'?m[1]+'-2':(+m[1]+1)+'-1'):''};
+
+/* ---- 教師後台 ---- */
+function home(){
+  const cs=S.courses.filter(c=>c.sem===ui.sem);
+  return`<div class="st" style="gap:22px"><div class="row sp"><h1>${h(ui.sem)} 學期課程</h1><div class="row"><button data-a="dCopy">複製學期設定</button><button data-a="dSem">新增學期</button><button class="go" data-a="dCourse">新增課程</button></div></div>
+  <div class="tabs" role="tablist" aria-label="學期">${S.sems.map(s=>`<button role="tab" aria-selected="${s===ui.sem}" data-a="sem:${h(s)}">${h(s)} 學期</button>`).join('')}</div>
+  <div>${cs.map(c=>{const[t,k]=state(c),n=done(c),N=c.roster.length;return`<section class="course"><div class="st" style="gap:4px"><div class="row sm"><h2>${h(c.name)}</h2><span class="pen ${k}">${t}</span></div><span>${h(c.cls)}${N?`，${groups(c).length} 組 ${N} 人`:''}</span><small>${show(c.start)} 起，${show(c.end)} 截止</small></div>
+  <div class="st" style="gap:6px"><div class="row sp"><span>${N?`已完成 ${n} / ${N} 人`:'名單尚未建立'}</span></div><div class="bar"><i style="width:${N?n/N*100:0}%"></i></div></div><button class="go" data-a="course:${c.id}">${N?'查看與管理':'開始設定'}</button></section>`}).join('')||'<p class="dim" style="padding:32px 0">這個學期還沒有課程。可以新增課程，或複製其他學期的設定。</p>'}</div></div>`;
+}
+const TABS=[['prog','填答進度'],['res','互評結果'],['msg','給老師的話'],['ros','分組名單'],['ver','身分驗證'],['item','評量項目'],['set','期限與設定'],['qr','QR Code'],['exp','匯出']];
+function course(){const c=C(),[t,k]=state(c);
+  return`<div class="st" style="gap:20px"><div><button class="link" data-a="back">回 ${h(c.sem)} 學期課程</button><div class="row"><h1>${h(c.name)}</h1><span class="pen ${k}">${t}</span></div><small>${h(c.cls)}，${show(c.end)} 截止</small></div>
+  <div class="tabs" role="tablist">${TABS.map(([i,n])=>`<button role="tab" aria-selected="${i===ui.tab}" data-a="tab:${i}">${n}${i==='msg'&&notes(c).length?`（${notes(c).length}）`:''}</button>`).join('')}</div>${T[ui.tab](c)}</div>`}
+const need=`<div class="box st"><h2>先貼上分組名單</h2><p>名單建立後，這裡就會出現資料。</p><div><button class="go" data-a="tab:ros">前往貼上名單</button></div></div>`;
+const T={
+prog(c){if(!c.roster.length)return need;const n=done(c),N=c.roster.length,low=c.roster.reduce((a,p)=>a+stat(c,p).low,0);
+  return`<div class="stats"><div><div class="big">${n}/${N}</div>已完成</div><div><div class="big">${N-n}</div>尚未填寫</div><div><div class="big ${low?'low-t':''}">${low}</div>份低於 ${c.pass} 分</div><div><div class="big">${notes(c).length}</div>則給老師的話</div></div>
+  <div class="row sp"><h2>各組進度</h2><button data-a="copyMiss">複製未完成名單</button></div>
+  <div class="two">${groups(c).map(g=>{const m=c.roster.filter(r=>r.g===g),d=m.filter(r=>subsOf(c)[r.id]).length;return`<section class="box"><div class="row sp" style="margin-bottom:10px"><h3>${h(g)}</h3><span>${d} / ${m.length} 人完成</span></div>${m.map(r=>`<div class="person"><span>${h(r.name)} <small>${h(r.id)}</small></span>${subsOf(c)[r.id]?`<button data-a="dBack:${h(r.id)}">退回重填</button>`:'<span class="pen on">未完成</span>'}</div>`).join('')}</section>`}).join('')}</div>`},
+res(c){if(!c.roster.length)return need;const gs=groups(c),ga=g=>avg(c.roster.filter(r=>r.g===g).map(p=>stat(c,p).a).filter(x=>x!=null));
+  return`<section class="st sm"><h2>各組平均</h2>${gs.map(g=>{const a=ga(g);return`<div class="gbar"><span>${h(g)}</span><div class="bar"><i class="${a!=null&&a<c.pass?'low':''}" style="width:${a||0}%"></i></div><b>${f1(a)}</b></div>`}).join('')}</section>
+  <div class="row sp"><div><h2>每位同學的得分</h2><small>滿分 100，為同組評分的平均。點姓名看是誰評的、各項分數與理由。</small></div><label style="width:150px">顯示組別<select id="fg" data-c="g"><option value="">全部</option>${gs.map(g=>`<option ${g===ui.g?'selected':''}>${h(g)}</option>`).join('')}</select></label></div>
+  ${gs.filter(g=>!ui.g||g===ui.g).map(g=>`<section><h3 style="padding:8px 4px">${h(g)}</h3>${c.roster.filter(r=>r.g===g).map(p=>{const s=stat(c,p),o=ui.open.includes(p.id);return`<button class="res" aria-expanded="${o}" data-a="open:${h(p.id)}"><span>${h(p.name)}<br><small>${h(p.id)}</small></span><b class="${s.a!=null&&s.a<c.pass?'low-t':''}">${f1(s.a)}</b><span class="rg">${s.r.length?`${s.r.length} 人評分，${s.lo} 至 ${s.hi} 分`:'還沒有人評分'}</span><span class="fl row sm">${s.low?`<span class="pen low">${s.low} 份低於 ${c.pass}</span>`:''}${s.gap?'<span class="pen on">落差大</span>':''}</span><span class="ar">${o?'▴':'▾'}</span></button>${o&&s.r.length?`<div class="det">${s.r.map(x=>`<div><div class="row sp"><b>${h(who(c,x.rid))} 評</b><b class="${isLow(c,x.v)?'low-t':''}">${x.t} 分</b></div><small>${c.items.map((it,i)=>`${h(it.name)} ${x.v[i]}/${it.max}`).join('，')}</small>${x.reason?`<p class="low-t" style="overflow-wrap:anywhere">理由：${h(x.reason)}</p>`:''}</div>`).join('')}</div>`:''}`}).join('')}</section>`).join('')}
+  <small>「落差大」表示同一人收到的最高分與最低分相差 20 分以上，可能需要老師留意。</small>`},
+msg(c){const n=notes(c);return`<div><h2>學生私下寫給老師的話</h2><small>只有老師看得到，其他同學都看不到。</small></div>${n.map(([r,s])=>`<article class="st sm"><div class="row sm"><b>${h(who(c,r))}</b><small>${h(c.roster.find(x=>x.id===r)?.g)}，${show(s.at)}</small>${s.about?`<span class="pen on">關於 ${h(who(c,s.about))}</span>`:''}</div><blockquote>${h(s.note)}</blockquote></article>`).join('')||'<p class="dim">目前沒有留言。</p>'}`},
+ros(c){const v=ui.f.ros??'',P=ui.prev;return`<div class="two" style="gap:28px"><section class="st"><div><h2>貼上分組名單</h2><p>從 Excel 複製三欄後直接貼上：組別、學號、姓名。欄位順序不同時，請連標題列一起貼。每位學生的驗證碼會自動產生並配對。</p><table style="margin-top:10px;border-collapse:collapse;font-size:15px" aria-label="名單格式範例">${[["組別","學號","姓名"],["1","T101","方小樂"],["1","T102","周小禾"],["2","T201","羅小葉"]].map((r,i)=>`<tr>${r.map(x=>`<td style="border:1px solid var(--line);padding:4px 16px;${i?"":"font-weight:700;background:var(--soft)"}">${x}</td>`).join("")}</tr>`).join("")}</table></div>
+  <label>名單內容<textarea id="ros" data-k="ros" rows="8" style="min-height:220px" placeholder="第1組　學號　姓名">${h(v)}</textarea></label><div class="row"><button data-a="rosDemo">填入虛構範例</button><button class="go" data-a="rosCheck">檢查名單</button></div>
+  ${P?`<div class="box st sm"><h3>檢查結果：${P.list.length} 人，${new Set(P.list.map(r=>r.g)).size} 組</h3>${P.err.map(e=>`<p class="err">${h(e)}</p>`).join('')}${P.err.length?'<p>請修正後再檢查一次。</p>':`<p>格式正確。${c.roster.length?'套用後會取代目前名單。':''}</p><div><button class="go" data-a="rosApply">套用名單</button></div>`}</div>`:''}</section>
+  <section class="st"><div class="row sp"><h2>目前名單${c.roster.length?`（${c.roster.length} 人）`:''}</h2></div>${groups(c).map(g=>`<div><h3>${h(g)}</h3>${c.roster.filter(r=>r.g===g).map(r=>`<div class="person"><span>${h(r.name)} <small>${h(r.id)}</small></span><span></span></div>`).join('')}</div>`).join('')||'<p class="dim">還沒有名單。</p>'}</section></div>`},
+item(c){const it=ui.items||=clone(c.items),t=sum(it.map(x=>+x.max||0)),lock=Object.keys(subsOf(c)).length;
+  return`<div class="row sp"><div><h2>評量項目與配分</h2><p>各項配分合計必須是 100 分。</p></div><div class="big ${t===100?'':'low-t'}" id="tot">${t} / 100</div></div>${lock?`<p class="lowbox">已有 ${lock} 人送出評分，為了讓分數標準一致，項目已鎖定。複製到新學期後就能修改。</p>`:''}
+  <fieldset ${lock?'disabled':''} class="st" style="border:0;margin:0;padding:0">${it.map((x,i)=>`<div class="item"><label>項目名稱<input id="in${i}" data-it="${i}.name" value="${h(x.name)}"></label><label>說明<input id="id${i}" data-it="${i}.desc" value="${h(x.desc)}"></label><label>配分<input id="ix${i}" type="number" inputmode="numeric" min="1" max="100" data-it="${i}.max" value="${h(x.max)}"></label><button class="bad" data-a="itDel:${i}">刪除</button></div>`).join('')}<div class="row"><button data-a="itAdd">新增項目</button><button class="go" data-a="itSave">儲存項目</button></div></fieldset>`},
+set(c){return`<div class="two"><label>課程名稱<input id="sname" data-set="name" value="${h(c.name)}"></label><label>班級<input id="scls" data-set="cls" value="${h(c.cls)}"></label><label>開始時間<input id="sst" type="datetime-local" data-set="start" value="${h(c.start)}"></label><label>截止時間<input id="sen" type="datetime-local" data-set="end" value="${h(c.end)}"></label>
+  <label>低於幾分要寫理由<input id="spass" type="number" min="1" max="100" data-set="pass" value="${c.pass}"></label><label>怎樣算低於 ${c.pass} 分<select id="srule" data-set="rule"><option value="total">總分低於 ${c.pass}</option><option value="item" ${c.rule==='item'?'selected':''}>任一項目低於該項配分的 ${c.pass}%</option></select></label>
+</div>
+  <p class="dim">修改後自動儲存。</p><div><button class="bad" data-a="dDel">刪除這門課程</button></div>`},
+ver(c){const m=c.verify==='mail';return`<div class="st"><h2>學生怎麼證明是本人</h2><div class="two"><label>驗證方式<select id="sver" data-set="verify"><option value="mail">寄到學校信箱（建議，老師不用發）</option><option value="code" ${m?'':'selected'}>老師發固定驗證碼</option></select></label>${m?`<label>學校信箱 @ 後面的網址<input id="sdom" data-set="dom" value="${h(c.dom)}" autocapitalize="off"></label>`:''}</div>
+  ${m?`<p>學生掃描 QR Code，輸入學號，系統把 6 碼驗證碼寄到「學號@${h(c.dom)}」。驗證碼 10 分鐘內有效，只有能打開本人信箱的人才進得來。信箱規則不同時，可在名單多貼一欄「信箱」。</p>`:'<p>每位學生有一組不同的 6 碼驗證碼。用紙條或私訊個別交給本人，不要把整份名單貼到群組。</p>'}
+  <p>連續輸入錯誤 5 次會鎖定 10 分鐘。送出後會寄確認信到本人信箱，若被冒名填寫，學生會立刻發現。<small>（示範版不會真的寄信）</small></p></div>
+  ${c.roster.length?`<div class="row sp"><div><h2>${m?'備用驗證碼':'每人的驗證碼'}</h2><small>${m?'平常不用發。學生收不到信時，再把他的那一組告訴本人。':'自動產生並配對，每人都不同。'}</small></div><div class="row"><button data-a="dRe">全部重新產生</button><button data-a="copyCode">複製名單</button><button class="go" data-a="slips">製作紙條</button></div></div>
+  <div class="two">${groups(c).map(g=>`<section class="box"><h3 style="margin-bottom:8px">${h(g)}</h3>${c.roster.filter(r=>r.g===g).map(r=>`<div class="person"><span>${h(r.name)} <small>${h(r.id)}</small><br><b>${h(r.code)}</b></span>${locked(c,r.id)?`<button class="bad" data-a="unlock:${h(r.id)}">解除鎖定</button>`:`<button data-a="re:${h(r.id)}">換一組</button>`}</div>`).join('')}</section>`).join('')}</div>`:need}`},
+qr(c){let q='';try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const z=qrcode(0,'M');z.addData('組內互評示範：'+c.name+'。正式版掃描後會直接開啟填答頁。');z.make();q=z.createSvgTag({scalable:true,margin:2})}catch{q='<p style="color:#151a2e">QR Code 暫時無法顯示</p>'}
+  return`<div class="row" style="gap:28px;align-items:start"><div class="qr">${q}</div><div class="st" style="flex:1 1 260px"><h2>${h(c.name)}（${h(c.cls)}）</h2><p>每門課有自己的 QR Code。投影在教室，學生用手機掃描就能進入這門課的填答頁。</p><p class="dim">示範版的 QR Code 掃描後只會看到說明文字。</p><div><button class="go" data-a="asStu">用學生身分試填</button></div></div></div>`},
+exp(c){if(!c.roster.length)return need;return[['sum','成績總表','每人一列：平均、最高、最低、各項平均，可對照登記成績。'],['det','評分明細','每一筆評分：誰評誰、各項分數、總分與理由。'],['msg','給老師的話','留言者、相關同學與完整內容。'],['miss','未完成名單','還沒送出的同學，方便提醒。']].map(([k,n,d])=>`<div class="course" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>${n}</h3><small>${d}</small></div><div class="row"><button data-a="copyX:${k}">複製表格</button><button class="go" data-a="dl:${k}">下載 CSV</button></div></div>`).join('')+'<p class="dim">CSV 可直接用 Excel 開啟；「複製表格」可貼到 Excel 或 Google 試算表。</p>'}
+};
+function table(c,k){const R=r=>[r.g,r.id,r.name];
+  if(k==='sum')return[['組別','學號','姓名','評分人數','平均','最高','最低',`低於${c.pass}份數`,...c.items.map(i=>`${i.name}(${i.max})`)],...c.roster.map(p=>{const s=stat(c,p),n=s.r.length;return[...R(p),n,n?f1(s.a):'',n?s.hi:'',n?s.lo:'',s.low,...c.items.map((_,i)=>n?f1(avg(s.r.map(x=>x.v[i]))):'')]})];
+  if(k==='det')return[['組別','評分者學號','評分者','受評者學號','受評者',...c.items.map(i=>i.name),'總分','理由'],...c.roster.flatMap(p=>recv(c,p.id).map(x=>[p.g,x.rid,who(c,x.rid),p.id,p.name,...x.v,x.t,x.reason]))];
+  if(k==='msg')return[['組別','學號','姓名','關於','內容','時間'],...notes(c).map(([r,s])=>[...R(c.roster.find(x=>x.id===r)||{g:'',id:r,name:r}),s.about?who(c,s.about):'',s.note,show(s.at)])];
+  return[['組別','學號','姓名'],...c.roster.filter(r=>!subsOf(c)[r.id]).map(R)]}
+const cell=x=>{x=String(x??'');return/^[=+\-@\t]/.test(x)?"'"+x:x};
+const tsv=r=>r.map(l=>l.map(x=>cell(x).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+const csv=r=>'\ufeff'+r.map(l=>l.map(x=>'"'+cell(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch{openD(`<h2>請手動複製</h2><label>內容<textarea id="mc" readonly rows="10">${h(t)}</textarea></label><button data-a="close">關閉</button>`);$('mc').select()}};
+function parse(txt){
+  const ID=/^[A-Za-z]{0,4}\d{3,}[A-Za-z]{0,2}\d*$/,GR=/^(第\s*\S{1,4}\s*組|\S{1,8}組|組別?\s*\S{1,3}|group\s*\S{1,3}|\d{1,2}|[A-Za-z]|[一二三四五六七八九十]{1,3})$/i,NM=/^[^\d@]{2,}$/,ML=/^\S+@\S+\.\S+$/;
+  const HG=/^(組別|分組|小組|組|組名|組號|group)$/i,HI=/學號|student\s*id|^id$/i,HN=/姓名|名字|^name$/i,HM=/信箱|e-?mail/i;
+  const lines=txt.replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\r/g,'').split('\n').filter(l=>l.trim()),need='每位學生需要「組別、學號、姓名」三欄。';
+  if(!lines.length)return{list:[],err:['還沒有貼上名單。']};
+  const tab=lines.some(l=>l.includes('\t'));
+  let rows=lines.map((l,i)=>({n:i+1,c:(tab?l.split('\t'):/[,，、;；|｜]/.test(l)?l.split(/[,，、;；|｜]/):l.trim().split(/\s+/)).map(x=>x.trim())}));
+  /* 從 Word 或網頁複製時，可能變成一格一行 */
+  if(rows.every(r=>r.c.filter(Boolean).length===1)){const v=rows.map(r=>r.c.find(Boolean)),hs=v.findIndex(x=>![HG,HI,HN,HM].some(q=>q.test(x))),w=hs>=3?hs:3;
+    if(v.length%w===0&&(hs>=3||v.every((x,i)=>i%3||GR.test(x))&&v.some(x=>ID.test(x))))rows=Array.from({length:v.length/w},(_,i)=>({n:i*w+1,c:v.slice(i*w,i*w+w)}))}
+  const hi=rows.slice(0,6).findIndex(r=>r.c.some(x=>HI.test(x))&&r.c.some(x=>HN.test(x)));let o;
+  if(hi>=0){const H=rows[hi].c,f=q=>H.findIndex(x=>q.test(x));o={g:f(HG),id:f(HI),name:f(HN),mail:f(HM)};rows=rows.slice(hi+1);if(!rows.length)return{list:[],err:['只有標題列，沒有學生資料。']}}
+  else{
+    rows=rows.map(r=>{const c=r.c.filter(Boolean);if(c.length<3){const s=c.flatMap(x=>{const m=x.match(/^([A-Za-z]{0,4}\d{4,}[A-Za-z]?)([\u3400-\u9fff].*)$/);return m?[m[1],m[2]]:[x]});if(s.length>c.length)return{n:r.n,c:s}}return r});
+    const W=Math.max(...rows.map(r=>r.c.length)),full=rows.filter(r=>r.c.filter(Boolean).length>1),
+      best=(q,no)=>{let b=-1,t=0;for(let j=0;j<W;j++){if(no.includes(j))continue;const v=full.map(r=>r.c[j]).filter(Boolean),s=v.length?v.filter(x=>q.test(x)).length/v.length:0;if(s>.6&&s>t){t=s;b=j}}return b};
+    const mail=best(ML,[]),id=best(ID,[mail]),g=best(GR,[mail,id]),name=best(NM,[mail,id,g]);
+    if(id>=0&&name>=0)o={g,id,name,mail};
+    else if(W>=3&&full.length)o={g:0,id:1,name:2,mail:mail>2?mail:-1};
+    else return{list:[],err:[`只讀到 ${W} 欄，${id<0?'找不到學號':name<0?'找不到姓名':'資料不完整'}。${need}`,'請在 Excel 把三欄一起選取再複製，並連標題列一起貼上。']}
+  }
+  const err=[],list=[],seen={};let last='';
+  const group=x=>{x=x.replace(/[:：]$/,'').trim();return/^\d+$/.test(x)?'第'+ +x+'組':x};
+  rows.forEach(({n,c})=>{const v=c.filter(Boolean);if(!v.length)return;
+    if(v.length===1&&GR.test(v[0].replace(/[:：]$/,''))){last=v[0];return}
+    const id=c[o.id]||'',name=c[o.name]||'',mail=o.mail>=0?c[o.mail]||'':'',g=(o.g>=0&&c[o.g])||last;if(g)last=g;
+    const miss=[!g&&'組別',!id&&'學號',!name&&'姓名'].filter(Boolean);
+    if(miss.length)return err.push({n,miss:miss.join('、')});
+    if(seen[id.toUpperCase()])return err.push(`第 ${n} 行學號 ${id} 重複。`);seen[id.toUpperCase()]=1;
+    if(mail&&!ML.test(mail))return err.push(`第 ${n} 行信箱格式不正確：${mail}`);
+    list.push(mail?{g:group(g),id,name,mail}:{g:group(g),id,name})});
+  const by={},out=err.filter(e=>typeof e==='string');err.forEach(e=>{if(e.miss)(by[e.miss]||=[]).push(e.n)});
+  for(const m in by)out.unshift(`有 ${by[m].length} 行缺少${m}（第 ${by[m].slice(0,5).join('、')}${by[m].length>5?' 等':''} 行）。`);
+  if(Object.keys(by).length)out.push(need+(Object.keys(by).some(m=>m.includes('組別'))?'請在 Excel 加上「組別」欄，填 1、2、3 即可。':''));
+  if(!list.length&&!out.length)out.push('沒有讀到學生資料。'+need);
+  for(const g of new Set(list.map(r=>r.g)))if(list.filter(r=>r.g===g).length<2)out.push(`${g} 只有 1 人，無法互評。`);
+  return{list,err:out}}
+
+/* ---- 學生端 ---- */
+const draft=()=>{const c=SC(),r=ui.stu.rid;S.drafts[c.id]||={};return S.drafts[c.id][r]||={scores:{},note:'',about:''}};
+const pd=pid=>{const c=SC(),d=draft();return d.scores[pid]||={v:c.items.map(()=>null),reason:''}};
+const ready=(c,s)=>!!s&&s.v.length===c.items.length&&s.v.every(x=>x!=null)&&(!isLow(c,s.v)||s.reason.trim().length>=10);
+function stuScreen(){const c0=SC(),u=ui.stu,c=u.bk?{...c0,verify:'code'}:c0,me=c.roster.find(r=>r.id===u.rid),st=state(c)[0];
+  const hd=(t,s)=>`<div class="hd"><h2>${t}</h2><p>${s}</p></div>`;
+  if(st!=='開放填答中')return hd(h(c.name),h(c.cls))+`<div class="bd st"><h2>${st==='已截止'?'填答已截止':'還沒開放填答'}</h2><p>${st==='已截止'?`截止時間是 ${show(c.end)}。如有問題請聯絡老師。`:`開放時間是 ${show(c.start)}。`}</p></div>`;
+  if(!me||u.step==='login')return hd(h(c.name)+' 組內互評',`${h(c.cls)}，${show(c.end)} 截止`)+(()=>{const m=c.verify==='mail',o=u.otp,r=o&&c.roster.find(x=>x.id===o.id);return`<form class="bd st" id="login" novalidate><h2>先確認你的身分</h2>
+  ${m&&o?`<p>驗證碼已寄到 <b>${h(mask(mailOf(c,r)))}</b>，10 分鐘內有效。</p><div class="mail"><small>示範用：模擬 ${h(r.name)} 信箱收到的信</small><p>你的組內互評驗證碼</p><span class="code">${o.code}</span></div>`:`<label>學號<input id="lid" autocomplete="off" autocapitalize="characters" value="${h(u.lid||'')}"></label>`}
+  ${m&&!o?'':`<label>6 碼驗證碼${m?'':'（老師提供）'}<input id="lpw" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>`}<p class="err" id="lerr" role="alert"></p><button class="go full">${m&&!o?'寄驗證碼到我的學校信箱':'開始填寫'}</button>${m&&o?'<button type="button" class="link" data-a="logout">換一個學號，或重新寄送</button>':m?'<button type="button" class="link" data-a="backup">收不到信？使用老師給的備用驗證碼</button>':''}<small>你的評分只有老師看得到，同學不會看到你給的分數和理由。請用自己的身分填寫，送出後會寄確認信給你。</small></form>`})();
+  if(subsOf(c)[me.id])return hd('已完成送出',`${h(me.name)}，${h(me.g)}`)+`<div class="bd st"><h2>謝謝你的填寫</h2><p>老師已收到你對 ${peers(c,me.id).length} 位組員的評分。</p><p>送出後無法自行修改。如果需要更正，請聯絡老師退回重填。</p><p>確認信會寄到 ${h(mask(mailOf(c,me)))}。如果你收到確認信卻沒有填寫過，請立刻告訴老師。</p><button class="full" data-a="logout">離開</button></div>`;
+  const ps=peers(c,me.id),d=draft(),ok=ps.filter(p=>ready(c,d.scores[p.id])).length;
+  if(u.step==='peer'){const p=ps.find(x=>x.id===u.peer),s=pd(p.id),low=isLow(c,s.v);
+    return hd(`評量 ${h(p.name)}`,`第 ${ps.indexOf(p)+1} 位，共 ${ps.length} 位`)+`<div class="bd">${c.items.map((it,i)=>{const v=s.v[i];return`<div class="score"><div class="row sp" style="flex-wrap:nowrap"><b>${h(it.name)}</b><output id="o${i}" class="${v==null?'no':''}" style="flex:none">${v==null?'未評分':`${v} / ${it.max}`}</output></div><small>${h(it.desc)}</small><div class="sl"><button data-a="step:${i}.-1" aria-label="${h(it.name)}減 1 分">−</button><input id="r${i}" type="range" class="${v==null?'untouched':''}" min="0" max="${it.max}" value="${v??Math.round(it.max/2)}" data-r="${i}" aria-label="${h(it.name)}，滿分 ${it.max}"><button data-a="step:${i}.1" aria-label="${h(it.name)}加 1 分">＋</button></div></div>`}).join('')}
+    <div class="row sp" style="padding:16px 0"><b>總分</b><span class="big ${low?'low-t':''}" id="ptot">${sum(s.v)}</span></div><div class="lowbox" id="lowb" ${low?'':'hidden'}><p class="err">${c.rule==='item'?`有項目低於 ${c.pass}%`:`總分低於 ${c.pass} 分`}，請寫出理由</p><label>理由（至少 10 個字）<textarea id="reason" placeholder="請寫具體事實，例如缺席次數、哪項工作未完成">${h(s.reason)}</textarea></label></div></div><div class="ft"><p class="err" id="perr" role="alert"></p><button class="go" data-a="peerOk">完成這位同學</button><button class="link" data-a="list">先回組員列表</button></div>`}
+  if(u.step==='note')return hd('給老師的話','選填，只有老師看得到')+`<div class="bd st"><p>有特別想讓老師知道的事嗎？例如組員合作上的困難、某位同學的特殊狀況，或值得肯定的表現。</p><label>想說的內容<textarea id="note" rows="7">${h(d.note)}</textarea></label><label>跟哪位組員有關<select id="about"><option value="">不指定</option>${ps.map(p=>`<option value="${h(p.id)}" ${d.about===p.id?'selected':''}>${h(p.name)}</option>`).join('')}</select></label></div><div class="ft"><button class="go" data-a="review">下一步，檢查並送出</button><button class="link" data-a="list">回組員列表</button></div>`;
+  if(u.step==='review')return hd('送出前檢查',`${h(me.name)}，${h(me.g)}`)+`<div class="bd st">${ps.map(p=>{const s=d.scores[p.id];return`<button class="peer" data-a="peer:${h(p.id)}"><span><b>${h(p.name)}</b><br><small>${s.reason&&isLow(c,s.v)?'已填理由，':''}點一下可修改</small></span><span class="big ${isLow(c,s.v)?'low-t':''}">${sum(s.v)}</span></button>`}).join('')}<div><b>給老師的話</b><p style="white-space:pre-wrap;overflow-wrap:anywhere">${h(d.note.trim()||'沒有留言')}</p><button class="link" data-a="note">修改留言</button></div></div><div class="ft"><small>送出後不能自行修改。</small><button class="go" data-a="submit">確認送出</button></div>`;
+  return hd(`${h(me.name)}，你好`,`${h(me.g)}，${show(c.end)} 截止`)+`<div class="bd st"><div><h2>評量你的組員</h2><p>已完成 ${ok} / ${ps.length} 位</p></div>${ps.map(p=>{const s=d.scores[p.id],r=ready(c,s);return`<button class="peer" data-a="peer:${h(p.id)}"><b>${h(p.name)}</b><span class="pen ${r?'':'on'}">${r?`已評 ${sum(s.v)} 分`:s?.v.some(x=>x!=null)?'未填完':'尚未評量'}</span></button>`}).join('')}</div><div class="ft"><button class="go" data-a="note" ${ok<ps.length?'disabled':''}>${ok<ps.length?`還有 ${ps.length-ok} 位尚未評量`:'下一步'}</button><button class="link" data-a="logout">離開，稍後再填</button></div>`}
+function student(){const c=SC(),open=state(c)[0]==='開放填答中',w=c.roster.filter(r=>!subsOf(c)[r.id]);
+  return`<div class="stu"><section class="st" style="gap:22px"><h1>學生掃描後看到的畫面</h1><p>學生掃描課程的 QR Code，手機就會開啟這個畫面。你可以親自填一次，送出後切回教師後台，就會看到進度和結果更新。</p>
+  <label>示範課程<select id="sc" data-c="sc">${S.courses.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${h(x.sem)} ${h(x.name)}（${state(x)[0]}）</option>`).join('')}</select></label>
+  ${open&&w.length?`<div class="st sm"><h2>選一位尚未填寫的虛構學生</h2><div class="row">${w.slice(0,6).map(r=>`<button data-a="as:${h(r.id)}">${h(r.name)}</button>`).join('')}</div><small>會自動帶入學號${c.verify==='code'?'和驗證碼':'，按下寄送後，畫面會模擬信箱收到的驗證碼'}。</small></div>`:''}
+  <div class="box st sm"><h3>可以試試看</h3><p>把某位同學的總分拉到 ${c.pass} 分以下，就會要求填寫理由，沒寫滿 10 個字無法完成。</p></div></section><div class="phone"><div class="scr" id="scr">${stuScreen()}</div></div></div>`}
+
+/* ---- 共用 ---- */
+function render(top){if(ui.cid&&!C())ui.cid=null;if(!SC())ui.stu={cid:S.courses[0]?.id,rid:null,step:'login'};
+  S.pal?document.documentElement.dataset.c=S.pal:delete document.documentElement.dataset.c;document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='pal:'+(S.pal||'')));
+  $('m-t').setAttribute('aria-pressed',ui.mode==='t');$('m-s').setAttribute('aria-pressed',ui.mode==='s');
+  const y=$('scr')?.scrollTop,tx=[...document.querySelectorAll('.tabs')].map(e=>e.scrollLeft);
+  $('app').innerHTML=ui.mode==='s'?(SC()?student():'<p>目前沒有課程。</p>'):ui.cid?course():home();
+  document.querySelectorAll('.tabs').forEach((e,i)=>{e.scrollLeft=tx[i]||0;const s=e.querySelector('[aria-selected=true]');if(s){const l=s.offsetLeft-e.offsetLeft;if(l<e.scrollLeft||l+s.offsetWidth>e.scrollLeft+e.clientWidth)e.scrollLeft=l-40}});
+  if(top){scrollTo(0,0)}else if($('scr'))$('scr').scrollTop=y||0;save()}
+const openD=x=>{$('dlg').innerHTML=`<div class="st">${x}</div>`;if(!$('dlg').open)$('dlg').showModal()},closeD=()=>$('dlg').close();
+const cancel='<button data-a="close">取消</button>';
+const semOpts=v=>S.sems.map(s=>`<option ${s===v?'selected':''}>${h(s)}</option>`).join('');
+const addSem=n=>{S.sems.push(n);S.sems.sort((a,b)=>b.localeCompare(a,'zh-Hant',{numeric:true}))};
+const go=(o)=>{Object.assign(ui.stu,o);render(true)};
+const fail=m=>{const e=$('derr');if(e)e.textContent=m};
+function setScore(i,v){const c=SC(),s=pd(ui.stu.peer),it=c.items[i];s.v[i]=Math.max(0,Math.min(it.max,v));const o=$('o'+i),r=$('r'+i),low=isLow(c,s.v);o.className='';o.textContent=`${s.v[i]} / ${it.max}`;r.className='';r.value=s.v[i];$('ptot').textContent=sum(s.v);$('ptot').classList.toggle('low-t',low);$('lowb').hidden=!low;$('perr').textContent='';save()}
+const slip=c=>c.roster.map(r=>`<div>${h(c.name)} 組內互評<br><b>${h(r.name)}</b> ${h(r.id)}<br>驗證碼 <b>${h(r.code)}</b><br><small>請勿告訴別人</small></div>`).join('');
+const saveFile=async(filename,data,type)=>{filename=filename.replace(/[\\/:*?"<>|]/g,'_');if(window.claude?.use){try{const d=await claude.use('downloads');if(d){await d.save({filename,data});return toast('已匯出')}}catch{return toast('沒有完成下載')}return toast('這個畫面不支援下載，請改用複製')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;a.click()};
+const A={
+  pal(p){S.pal=p;render()},
+  re(id){const r=C().roster.find(x=>x.id===id);r.code=pin();render();toast(`${r.name} 的新驗證碼是 ${r.code}`)},unlock(id){delete S.locks[ui.cid][id];render();toast('已解除鎖定')},
+  dRe(){openD(`<h2>全部重新產生？</h2><p>已經發出去的驗證碼會立刻失效，需要重新發給學生。已送出的評分不受影響。</p><div class="row"><button class="go" data-a="reAll">重新產生</button>${cancel}</div>`)},reAll(){C().roster.forEach(r=>r.code=pin());closeD();render();toast('已產生新的驗證碼')},
+  slips(){openD(`<h2>驗證碼紙條</h2><p>下載後用瀏覽器打開並列印，沿虛線剪開，一人一張。</p><div class="row"><button class="go" data-a="slipDl">下載列印檔</button><button data-a="close">關閉</button></div><div class="slips">${slip(C())}</div>`)},
+  slipDl(){const c=C();saveFile(`${c.sem}_${c.name}_驗證碼紙條.html`,`<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><title>驗證碼紙條</title><style>body{font:15px/1.6 "Microsoft JhengHei","PingFang TC",sans-serif;margin:10mm;display:grid;grid-template-columns:repeat(3,1fr)}div{border:1px dashed #777;padding:10px 14px;break-inside:avoid}b{font-size:19px}</style>${slip(c)}</html>`,'text/html')},
+  mode(m){ui.mode=m;render(true)},sem(s){ui.sem=s;render()},back(){ui.cid=null;ui.items=null;render(true)},
+  course(id){Object.assign(ui,{cid:id,tab:C2(id).roster.length?'prog':'ros',open:[],g:'',items:null,prev:null,f:{}});render(true)},
+  tab(t){ui.tab=t;ui.items=null;render()},open(id){ui.open=ui.open.includes(id)?ui.open.filter(x=>x!==id):[...ui.open,id];render()},
+  close:closeD,reset(){openD(`<h2>重置示範資料？</h2><p>你在示範版做過的設定和填答都會清除，回到最初的虛構資料。</p><div class="row"><button class="go" data-a="resetOk">確定重置</button>${cancel}</div>`)},
+  resetOk(){const pal=S.pal;S=seed();S.pal=pal;Object.assign(ui,{sem:'115-1',cid:null,items:null,prev:null,f:{},stu:{cid:'p1',rid:null,step:'login'}});closeD();render(true);toast('已重置')},
+  dSem(){openD(`<h2>新增學期</h2><label>學期名稱<input id="ns" value="${h(nextSem(S.sems[0]))}"></label><p class="err" id="derr"></p><div class="row"><button class="go" data-a="semAdd">新增</button>${cancel}</div>`)},
+  semAdd(){const n=$('ns').value.trim();if(!n)return fail('請輸入學期名稱。');if(S.sems.includes(n))return fail('這個學期已經存在。');addSem(n);ui.sem=n;closeD();render()},
+  dCourse(){openD(`<h2>在 ${h(ui.sem)} 學期新增課程</h2><label>課程名稱<input id="nc"></label><label>班級<input id="nk"></label><p class="err" id="derr"></p><div class="row"><button class="go" data-a="courseAdd">新增，接著貼名單</button>${cancel}</div>`)},
+  courseAdd(){const n=$('nc').value.trim();if(!n)return fail('請輸入課程名稱。');const c={id:uid(),sem:ui.sem,name:n,cls:$('nk').value.trim(),start:day(0,0,0),end:day(14,23,59),pass:60,rule:'total',verify:'mail',dom:DOM,items:baseItems(),roster:[]};S.courses.push(c);closeD();A.course(c.id)},
+  dCopy(src){const s=typeof src==='string'&&src||ui.sem,cs=S.courses.filter(c=>c.sem===s);let n=nextSem(S.sems[0]);openD(`<h2>複製學期設定</h2><p>會帶入課程、評量項目、配分與規則。名單和評分結果不會複製，原學期資料完整保留。</p><label>從哪個學期複製<select id="cs" data-c="cs">${semOpts(s)}</select></label><div><b>要複製的課程</b>${cs.map(c=>`<label class="ck"><input type="checkbox" class="cc" value="${c.id}" checked>${h(c.name)}（${h(c.cls)}）</label>`).join('')||'<p class="err">這個學期沒有課程。</p>'}</div><label>新學期名稱<input id="cn" value="${h(n)}"></label><div class="two"><label>開始時間<input id="c1" type="datetime-local" value="${day(120,8,0)}"></label><label>截止時間<input id="c2" type="datetime-local" value="${day(134,23,59)}"></label></div><p class="err" id="derr"></p><div class="row"><button class="go" data-a="copySem">建立新學期</button>${cancel}</div>`)},
+  copySem(){const n=$('cn').value.trim(),a=$('c1').value,b=$('c2').value,ids=[...document.querySelectorAll('.cc:checked')].map(x=>x.value);if(!n)return fail('請輸入新學期名稱。');if(S.sems.includes(n))return fail('這個學期已經存在，請換一個名稱。');if(!ids.length)return fail('請至少選一門課程。');if(!a||!b||a>=b)return fail('截止時間必須晚於開始時間。');
+    addSem(n);ids.forEach(i=>{const c=clone(C2(i));Object.assign(c,{id:uid(),sem:n,start:a,end:b,roster:[]});S.courses.push(c)});ui.sem=n;closeD();render();toast(`已建立 ${n} 學期，接著貼上新名單即可`)},
+  dDel(){const c=C();openD(`<h2>刪除「${h(c.name)}」？</h2><p>名單、${done(c)} 份評分和所有留言會一起刪除，無法復原。</p><div class="row"><button class="bad" data-a="delOk">確定刪除</button>${cancel}</div>`)},
+  delOk(){const c=C();S.courses=S.courses.filter(x=>x!==c);delete S.subs[c.id];delete S.drafts[c.id];ui.cid=null;closeD();render(true)},
+  dBack(r){openD(`<h2>退回 ${h(who(C(),r))} 的填答？</h2><p>原本的分數會變成草稿，該同學重新登入後可以修改並再次送出。</p><div class="row"><button class="go" data-a="backOk:${h(r)}">確定退回</button>${cancel}</div>`)},
+  backOk(r){const c=C();(S.drafts[c.id]||={})[r]=S.subs[c.id][r];delete S.subs[c.id][r];closeD();render();toast('已退回重填')},
+  copyMiss(){copy(tsv(table(C(),'miss')),'已複製未完成名單')},copyCode(){copy(tsv([['組別','學號','姓名','驗證碼'],...C().roster.map(r=>[r.g,r.id,r.name,r.code])]),'已複製驗證碼名單')},
+  copyX(k){copy(tsv(table(C(),k)),'已複製，可貼到試算表')},
+  dl(k){const c=C();saveFile(`${c.sem}_${c.name}_${{sum:'成績總表',det:'評分明細',msg:'給老師的話',miss:'未完成名單'}[k]}.csv`,csv(table(c,k)),'text/csv')},
+  rosDemo(){ui.f.ros='組別\t學號\t姓名\n1\tT101\t方小樂\n1\tT102\t周小禾\n1\tT103\t簡小星\n2\tT201\t羅小葉\n2\tT202\t高小棠\n2\tT203\t葉小川';ui.prev=null;render()},
+  rosCheck(){ui.prev=parse(ui.f.ros||'');render()},
+  rosApply(){const n=Object.keys(subsOf(C())).length;if(n)return openD(`<h2>已有 ${n} 人送出評分</h2><p>更換名單會清除這門課目前的所有評分與留言。只想重新填寫某位同學時，請到「填答進度」退回重填。</p><div class="row"><button class="bad" data-a="rosOk">清除評分並更換</button>${cancel}</div>`);A.rosOk()},
+  rosOk(){const c=C(),old=Object.fromEntries(c.roster.map(r=>[r.id,r.code]));c.roster=ui.prev.list.map(r=>({...r,code:old[r.id]||pin()}));delete S.subs[c.id];delete S.drafts[c.id];ui.prev=null;ui.f.ros='';if($('dlg').open)closeD();render();toast('名單已套用')},
+  itAdd(){ui.items.push({id:uid(),name:'',desc:'',max:10});render()},itDel(i){ui.items.splice(+i,1);render()},
+  itSave(){const c=C(),t=ui.items;if(t.some(x=>!x.name.trim()))return toast('每個項目都要有名稱');if(t.some(x=>!Number.isInteger(+x.max)||+x.max<1))return toast('配分必須是 1 以上的整數');if(sum(t.map(x=>+x.max))!==100)return toast('配分合計必須是 100 分');c.items=t.map(x=>({...x,max:+x.max}));delete S.drafts[c.id];ui.items=null;render();toast('評量項目已儲存')},
+  asStu(){ui.mode='s';go({cid:ui.cid,rid:null,step:'login',otp:null,bk:false,lid:''})},
+  as(id){const c=SC(),r=c.roster.find(x=>x.id===id);Object.assign(ui.stu,{rid:null,step:'login',otp:null,bk:false,lid:r.id});render();if($('lpw'))$('lpw').value=r.code;$('login').scrollIntoView({block:'nearest'})},
+  logout(){go({rid:null,step:'login',otp:null,bk:false,lid:''})},backup(){go({bk:true,otp:null,lid:$('lid')?.value})},list(){go({step:'list'})},note(){go({step:'note'})},review(){go({step:'review'})},
+  peer(id){go({step:'peer',peer:id})},step(a){const[i,d]=a.split('.').map(Number),s=pd(ui.stu.peer),m=SC().items[i].max;setScore(i,(s.v[i]??Math.round(m/2))+d)},
+  peerOk(){const c=SC(),s=pd(ui.stu.peer),x=s.v.findIndex(v=>v==null);if(x>=0){$('perr').textContent=`「${c.items[x].name}」還沒評分。`;return}if(!ready(c,s)){$('perr').textContent=`理由還差 ${10-s.reason.trim().length} 個字。`;$('reason').focus({preventScroll:true});$('lowb').scrollIntoView({block:'center'});return}if(!isLow(c,s.v))s.reason='';const nx=peers(c,ui.stu.rid).find(p=>!ready(c,draft().scores[p.id]));go(nx?{step:'peer',peer:nx.id}:{step:'list'});toast('已完成一位')},
+  submit(){const c=SC(),d=draft(),r=ui.stu.rid;if(state(c)[0]!=='開放填答中'||!peers(c,r).every(p=>ready(c,d.scores[p.id])))return render();(S.subs[c.id]||={})[r]={...d,note:d.note.trim(),at:Date.now()};delete S.drafts[c.id][r];render(true)}
+};
+const C2=id=>S.courses.find(c=>c.id===id);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const t=b.dataset.a,i=t.indexOf(':');A[i<0?t:t.slice(0,i)](i<0?undefined:t.slice(i+1));return}if(e.target.dataset?.r)setScore(+e.target.dataset.r,+e.target.value)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.r)setScore(+d.r,+t.value);if(d.k){ui.f[d.k]=t.value}if(d.it){const[i,k]=d.it.split('.');ui.items[i][k]=t.value;const n=sum(ui.items.map(x=>+x.max||0));$('tot').textContent=n+' / 100';$('tot').classList.toggle('low-t',n!==100)}
+  if(t.id==='reason'){pd(ui.stu.peer).reason=t.value;save()}if(t.id==='note'){draft().note=t.value;save()}if(t.id==='about'){draft().about=t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.c==='g'){ui.g=t.value;render()}if(d.c==='sc')go({cid:t.value,rid:null,step:'login',otp:null,bk:false,lid:''});if(d.c==='cs')A.dCopy(t.value);
+  if(d.set){const c=C(),k=d.set,v=k==='pass'?+t.value:t.value.trim();if((k==='name'&&!v)||(k==='pass'&&!(v>=1&&v<=100))||(k==='dom'&&!/^[\w-]+(\.[\w-]+)+$/.test(v))||(k==='start'&&!(v&&v<c.end))||(k==='end'&&!(v&&v>c.start))){render();return toast(k==='name'?'課程名稱不能空白':k==='pass'?'請輸入 1 到 100':k==='dom'?'請填 @ 後面的部分，例如 student.example.edu':'截止時間必須晚於開始時間')}c[k]=v;render();toast('已儲存')}});
+document.addEventListener('submit',e=>{e.preventDefault();const c=SC(),u=ui.stu,bad=m=>{$('lerr').textContent=m},id=u.otp?.id||$('lid').value.trim().toUpperCase(),r=c.roster.find(x=>x.id.toUpperCase()===id.toUpperCase()),wait='輸入錯誤太多次，請 10 分鐘後再試，或請老師解除鎖定。';
+  if(!id)return bad('請輸入學號。');if(r&&locked(c,r.id))return bad(wait);
+  if(c.verify==='mail'&&!u.otp&&!u.bk){if(!r)return bad('這門課的名單裡沒有這個學號，請再確認一次。');return go({otp:{id:r.id,code:pin(),exp:Date.now()+6e5}})}
+  const pw=$('lpw').value.trim();if(!/^\d{6}$/.test(pw))return bad('請輸入 6 碼數字。');if(u.otp&&Date.now()>u.otp.exp)return bad('驗證碼已過期，請重新寄送。');
+  if(!r||pw!==(u.otp?u.otp.code:r.code)){if(!r)return bad('學號或驗證碼不符。');const l=lk(c,r.id);if(++l.n>=5){l.n=0;l.until=Date.now()+6e5;save();return bad(wait)}save();return bad(`學號或驗證碼不符，還可以試 ${5-l.n} 次。`)}
+  delete S.locks[c.id]?.[r.id];go({rid:r.id,step:'list',otp:null,bk:false})});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,ui}));
+const start=d=>{if(d?.S?.courses){S=d.S;ui=d.ui;up()}render()};
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}</script></body></html>
