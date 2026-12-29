@@ -44,7 +44,9 @@ function saveUrl_(v) {
 function doGet(e) {
   const q = (e && e.parameter) || {};
   const boot = { admin: q.p === 'admin', cid: /^[a-z0-9]{6,20}$/.test(q.c || '') ? q.c : '' };
-  const html = HtmlService.createHtmlOutputFromFile('Index').getContent().replace('__BOOT__', function () { return JSON.stringify(boot); });
+  let page; // 網頁放在 GitHub Pages 時，不需要 Index 檔
+  try { page = HtmlService.createHtmlOutputFromFile('Index').getContent(); } catch (e) { return HtmlService.createHtmlOutput('<p>組內互評平台的服務已啟用。請使用老師提供的平台網址。</p>').setTitle('組內互評平台'); }
+  const html = page.replace('__BOOT__', function () { return JSON.stringify(boot); });
   return HtmlService.createHtmlOutput(html).setTitle('組內互評平台').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 // 給 GitHub Pages 上的網頁呼叫。身分只看內容裡的登入憑證，不使用 Google 登入狀態
