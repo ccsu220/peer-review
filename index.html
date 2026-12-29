@@ -269,7 +269,7 @@ function stu(){
   if(!M){const m=K.verify==='mail'&&!u.bk,o=u.sent;return hd(h(K.name)+' 組內互評',`${h(K.cls)}，${show(K.end)} 截止`)+`<form class="bd st" id="sl" novalidate><h2>先確認你的身分</h2>
     ${m&&o?`<p>驗證碼${o.again?'剛剛已經':'已'}寄到 <b>${h(o.mail)}</b>，10 分鐘內有效。收件匣找不到時，請看看垃圾郵件。</p>`:`<label>學號<input id="lid" autocomplete="off" autocapitalize="characters" value="${h(u.lid)}"></label>`}
     ${m&&!o?'':`<label>6 碼驗證碼${m?'':'（老師提供）'}<input id="lpw" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>`}<p class="err" id="lerr" role="alert"></p><button class="go full">${m&&!o?'寄驗證碼到我的學校信箱':'開始填寫'}</button>
-    ${m&&o?'<button type="button" class="link" data-a="again">換一個學號，或重新寄送</button>':K.verify==='mail'?`<button type="button" class="link" data-a="bk">${u.bk?'改用學校信箱收驗證碼':'收不到信？使用老師給的備用驗證碼'}</button>`:''}<small>你的評分只有老師看得到，同學不會看到你給的分數和理由。請用自己的身分填寫，送出後會寄確認信給你。</small></form>`}
+    ${m&&o?'<button type="button" class="link" data-a="again">換一個學號，或重新寄送</button>':K.verify==='mail'?`<button type="button" class="link" data-a="bk">${u.bk?'改用學校信箱收驗證碼':'收不到信？使用老師給的備用驗證碼'}</button>`:''}<small>你的評分只有老師看得到，同學不會看到你給的分數和理由。請用自己的身分填寫，送出後會寄確認信給你。</small>${API?'<a href="guide/" target="_blank" rel="noopener" style="color:var(--blue);padding-block:8px">第一次使用？看操作手冊</a>':''}</form>`}
   if(M.sent)return hd('已完成送出',`${h(M.me.name)}，${h(M.me.g)}`)+`<div class="bd st"><h2>謝謝你的填寫</h2><p>老師已收到你對 ${M.peers.length} 位組員的評分。</p><p>送出後無法自行修改。如果需要更正，請聯絡老師退回重填。</p><p>確認信會寄到 ${h(M.mail)}。如果你收到確認信卻沒有填寫過，請立刻告訴老師。</p><button class="full" data-a="sout">離開</button></div>`;
   const ps=M.peers,ok=ps.filter(p=>ready(D.scores[p.id])).length;
   if(u.step==='peer'){const p=ps.find(x=>x.id===u.peer),s=pd(p.id),low=isLow(M,s.v);
