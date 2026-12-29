@@ -13,6 +13,10 @@ R("`<h1>${h(ui.sem)} 學期課程</h1>" if False else '<h1>${h(ui.sem)} 學期�
 R('<button data-a="dCopy">','<button data-a="dCopy" ${S.courses.length?\'\':\'hidden\'}>')
 R('<button class="go" data-a="dCourse">','<button class="go" data-a="dCourse" ${S.sems.length?\'\':\'hidden\'}>')
 R('這個學期還沒有課程。可以新增課程，或複製其他學期的設定。','還沒有課程。新增學期後，就可以新增課程。')
+R('<h2>目前名單${c.roster.length?`（${c.roster.length} 人）`:\'\'}</h2>','<h2>目前名單${c.roster.length?`（${c.roster.length} 人）`:\'\'}</h2>${c.roster.length?\'<button data-a="pEdit">新增一位</button>\':\'\'}')
+R('<small>${h(r.id)}</small></span><span></span></div>','<small>${h(r.id)}${r.mail?` ${h(r.mail)}`:\'\'}</small></span><button data-a="pEdit:${h(r.id)}">修改</button></div>')
+R('<div><h3>${h(g)}</h3>${c.roster.filter(r=>r.g===g).map(r=>','<div><h3>${h(g)}</h3>${c.roster.filter(r=>r.g===g).length<2?\'<p class="err">這組只有 1 人，無法互評，請補上組員。</p>\':\'\'}${c.roster.filter(r=>r.g===g).map(r=>')
+R('<h2>貼上分組名單</h2><p>','<h2>${c.roster.length?\'整批更換名單\':\'貼上分組名單\'}</h2><p>${c.roster.length?\'只改一兩位時，請直接在「目前名單」按「修改」。這裡會取代整份名單。\':\'\'}')
 i=views.index("\nqr(c){");j=views.index("\nexp(c){",i)
 views=views[:i]+r'''
 qr(c){if(!S.url)return`<div class="box st"><h2>先貼上平台網址</h2><p>到 Apps Script 按「部署」→「管理部署作業」，複製「網頁應用程式」的網址（結尾是 /exec），貼在這裡。只需要做一次。</p><label>網頁應用程式網址<input id="burl" autocapitalize="off"></label><div><button class="go" data-a="setUrl">儲存，產生 QR Code</button></div></div>`;const u=S.url+'?c='+c.id;let q='';try{const z=qrcode(0,'M');z.addData(u);z.make();q=z.createSvgTag({scalable:true,margin:2})}catch{q='<p style="color:#222">QR Code 暫時無法顯示，請改用右側網址</p>'}

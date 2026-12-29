@@ -181,6 +181,7 @@ const API = {
     const s = student_(token), c = s.c, me = s.me; open_(c, 1);
     if (JSON.stringify(a.items) !== JSON.stringify(c.items.map(function (i) { return i.id + ':' + i.max; }))) fail_('老師剛更新了評量項目，請重新整理頁面再填一次。');
       const mates = s.all.filter(function (p) { return p.g === me.g && p.id !== me.id; }), scores = {}, by = {};
+    if (!mates.length) fail_('你的組別目前沒有其他組員，請聯絡老師。');
       mates.forEach(function (p) {
         const k = key_(c.id, p.id), x = a.scores && a.scores[k]; by[k] = p.id;
         if (!x || !Array.isArray(x.v) || x.v.length !== c.items.length || !x.v.every(function (n, i) { return Number.isInteger(n) && n >= 0 && n <= c.items[i].max; })) fail_('「' + p.name + '」的評分不完整，請再檢查一次。');
@@ -271,6 +272,39 @@ const API = {
       if (!list.length) fail_('名單是空的。'); Object.keys(n).forEach(function (g) { if (n[g] < 2) fail_(g + ' 只有 1 人，無法互評。'); });
       if (a.clear) replace_('填答', function (r) { return r[0] === c.id; });
       replace_('名單', function (r) { return r[0] === c.id; }, list); return roster_(c.id);
+    });
+  },
+  // 單獨新增（id 空白）、修改或刪除（p 空白）一位學生，並同步整理已送出的評分
+  t_person: function (a) {
+    return locked_(function () {
+      const c = getCourse_(a.cid), all = rows_('名單'), i = a.id ? all.findIndex(function (r) { return r[0] === c.id && r[2] === a.id; }) : -1, del = !a.p;
+      if (a.id ? i < 0 : del) fail_('找不到這位學生，請按「更新資料」後再試。');
+      const was = i < 0 ? null : all[i].slice(), g = {}; let now = null, redo = 0, gone = false;
+      if (!del) {
+        const p = a.p, gr = txt_(p.g, 40).replace(/^0*(\d+)$/, '第$1組'), id = txt_(p.id, 40), nm = txt_(p.name, 40), m = txt_(p.mail, 100);
+        if (!gr || !id || !nm) fail_('組別、學號、姓名都要填寫。'); if (!/^[\w.\-]+$/.test(id)) fail_('學號只能用英文、數字和 . - _');
+        if (m && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(m)) fail_('信箱格式不正確。');
+        if (all.some(function (r, j) { return j !== i && r[0] === c.id && r[2].toUpperCase() === id.toUpperCase(); })) fail_('學號 ' + id + ' 已經在名單裡。');
+        now = [c.id, gr, id, nm, m, was ? was[5] : pin_()];
+      }
+      const moved = !was || del || was[1] !== now[1], newId = was && now && was[2] !== now[2];
+      all.forEach(function (r) { if (r[0] === c.id) g[r[2]] = r[1]; });
+      if (was && (moved || newId) || !was) rows_('填答').forEach(function (r, j) {
+        if (r[0] !== c.id) return;
+        const d = JSON.parse(r[4]); let ch = false;
+        if (was && r[1] === was[2]) {
+          if (del) { gone = true; return; }
+          if (newId) { r[1] = now[2]; ch = true; } if (moved && r[2] === '已送出') { r[2] = '退回'; redo++; ch = true; }
+        } else {
+          if (was && d.scores[was[2]]) { if (!moved) d.scores[now[2]] = d.scores[was[2]]; delete d.scores[was[2]]; ch = true; }
+          if (newId && d.about === was[2]) { d.about = now[2]; ch = true; }
+          if (!del && moved && g[r[1]] === now[1] && r[2] === '已送出') { r[2] = '退回'; redo++; ch = true; }
+        }
+        if (ch) { r[4] = JSON.stringify(d); setRow_('填答', j, r); }
+      });
+      if (gone) replace_('填答', function (r) { return r[0] === c.id && r[1] === was[2]; });
+      if (del) replace_('名單', function (r) { return r[0] === c.id && r[2] === was[2]; }); else if (was) setRow_('名單', i, now); else append_('名單', [now]);
+      return { roster: roster_(c.id), redo: redo };
     });
   },
   t_code: function (a) { return locked_(function () { const all = rows_('名單'); let hit = 0; all.forEach(function (r, i) { if (r[0] === a.cid && (a.all || r[2] === a.id)) { r[5] = pin_(); hit++; if (!a.all) setRow_('名單', i, r); } }); if (!hit) fail_('找不到這位學生。'); if (a.all) replace_('名單', function () { return true; }, all); return roster_(a.cid); }); },
