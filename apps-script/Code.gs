@@ -60,7 +60,7 @@ function api(json) {
     if (q.fn.indexOf('t_') === 0 && q.fn !== 't_login') teacher_(q.token);
     return JSON.stringify({ ok: true, d: f(a, q.token) });
   } catch (err) {
-    if (err && err.app) return JSON.stringify({ ok: false, msg: err.message, auth: !!err.auth });
+    if (err && err.app) return JSON.stringify({ ok: false, msg: err.message, auth: !!err.auth, retry: !!err.busy });
     console.error(err && err.stack || err);
     return JSON.stringify({ ok: false, msg: '系統忙碌或發生錯誤，請稍後再試一次。', retry: true });
   }
@@ -87,7 +87,7 @@ function replace_(n, drop, add) { // 先寫入再清掉多餘列，中途失敗�
   if (all.length) s.getRange(2, 1, all.length, w).setValues(all.map(out_));
   if (old.length > all.length) s.getRange(2 + all.length, 1, old.length - all.length, w).clearContent();
 }
-function locked_(f) { const l = LockService.getScriptLock(); if (!l.tryLock(25000)) fail_('目前使用人數較多，請稍後再按一次。'); try { const r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); } }
+function locked_(f, noFlush) { const l = LockService.getScriptLock(); if (!l.tryLock(20000)) { const e = new Error('目前使用人數較多，請稍後再按一次。'); e.app = e.busy = true; throw e; } try { const r = f(); if (!noFlush) SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); } }
 function hex_(b) { return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
 function sha_(s) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
 function hash_(pw, salt) { let h = salt + pw; for (let i = 0; i < 300; i++) h = sha_(salt + h); return h; }
@@ -150,7 +150,7 @@ const API = {
       if (MailApp.getRemainingDailyQuota() < 1) fail_('今天的寄信額度已用完，請向老師索取備用驗證碼。');
       if (bump_('mails:' + id, 5, 3600)) fail_('寄送次數太多，請一小時後再試，或向老師索取備用驗證碼。');
       const x = pin_(); k.put('otp:' + id, x, OTP_SEC); k.put('sent:' + id, '1', 60); return x;
-    });
+    }, true);
     if (code) try {
       MailApp.sendEmail({ to: to, name: '組內互評平台', subject: '組內互評驗證碼 ' + code, body: p.name + ' 同學你好：\n\n你的「' + c.name + '」組內互評驗證碼是 ' + code + '\n\n10 分鐘內有效。請勿把驗證碼告訴別人。\n如果不是你本人操作，請忽略這封信，並告知老師。' });
     } catch (e) { console.error(e); k.removeAll(['otp:' + id, 'sent:' + id]); fail_('驗證信寄送失敗，請稍後再試，或向老師索取備用驗證碼。'); }
@@ -168,18 +168,18 @@ const API = {
         if (bump_('try:' + id, MAX_TRY - 1, LOCK_SEC)) { k.put('lock:' + id, '1', LOCK_SEC); k.removeAll(['try:' + id, 'otp:' + id]); fail_(wait); }
         fail_('學號或驗證碼不符，還可以試 ' + (MAX_TRY - k.get('try:' + id)) + ' 次。');
       }
-      k.removeAll(['otp:' + id, 'try:' + id, 'sent:' + id]);
-    });
+      if (otp) k.put('otp:' + id, otp, 90); // 保留 90 秒，網路中斷自動重試時仍可登入
+      k.removeAll(['try:' + id, 'sent:' + id]);
+    }, true);
     const token = Utilities.getUuid() + Utilities.getUuid(); k.put('st:' + token, JSON.stringify({ cid: c.id, rid: p.id }), TOKEN_SEC);
     const o = pack_(c, all, p); o.token = token; return o;
   },
   s_me: function (a, token) { const s = student_(token); open_(s.c, 1); if (s.c.id !== a.cid) fail_('請重新確認身分。', true); return pack_(s.c, s.all, s.me); },
   s_out: function (a, token) { if (/^[\w-]{20,80}$/.test(token || '')) cache_().remove('st:' + token); return 1; },
   s_submit: function (a, token) {
-    const res = locked_(function () {
-      const s = student_(token), c = s.c, me = s.me; open_(c, 1);
-      const old = subRow_(c.id, me.id); if (old && old.r[2] === '已送出') return { dup: true };
-      if (JSON.stringify(a.items) !== JSON.stringify(c.items.map(function (i) { return i.id + ':' + i.max; }))) fail_('老師剛更新了評量項目，請重新整理頁面再填一次。');
+    // 檢查都在排隊之前完成，只有寫入需要排隊，全班同時送出時才不會塞住
+    const s = student_(token), c = s.c, me = s.me; open_(c, 1);
+    if (JSON.stringify(a.items) !== JSON.stringify(c.items.map(function (i) { return i.id + ':' + i.max; }))) fail_('老師剛更新了評量項目，請重新整理頁面再填一次。');
       const mates = s.all.filter(function (p) { return p.g === me.g && p.id !== me.id; }), scores = {}, by = {};
       mates.forEach(function (p) {
         const k = key_(c.id, p.id), x = a.scores && a.scores[k]; by[k] = p.id;
@@ -188,8 +188,10 @@ const API = {
         if (low && reason.length < MIN_REASON) fail_('「' + p.name + '」的分數較低，請寫出至少 ' + MIN_REASON + ' 個字的理由。');
         scores[p.id] = { v: x.v, reason: reason };
       });
-      const row = [c.id, me.id, '已送出', Date.now(), JSON.stringify({ scores: scores, note: txt_(a.note, 2000), about: Object.prototype.hasOwnProperty.call(by, a.about) ? by[a.about] : '' })];
-      if (row[4].length > 49000) fail_('文字內容太長，請縮短後再送出。');
+    const row = [c.id, me.id, '已送出', Date.now(), JSON.stringify({ scores: scores, note: txt_(a.note, 2000), about: Object.prototype.hasOwnProperty.call(by, a.about) ? by[a.about] : '' })];
+    if (row[4].length > 49000) fail_('文字內容太長，請縮短後再送出。');
+    const res = locked_(function () {
+      const old = subRow_(c.id, me.id); if (old && old.r[2] === '已送出') return { dup: true };
       if (old) setRow_('填答', old.i, row); else append_('填答', [row]);
       return { c: c, me: me };
     });

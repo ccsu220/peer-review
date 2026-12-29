@@ -87,7 +87,7 @@ const once=(fn,a)=>API?fetch(API,{method:'POST',credentials:'omit',headers:{'Con
 const SAFE=/^(s_|t_load|t_subs|t_set|t_login)/;
 async function call(fn,a={}){busy++;$('busy').hidden=false;document.body.classList.add('wait');
   try{for(let i=0;;i++){let r;try{r=await once(fn,a)}catch(e){r={ok:false,retry:true,msg:'連線不穩定，請稍後再試一次。'}}
-    if(r.ok)return r.d;if(r.retry&&SAFE.test(fn)&&i<3){await new Promise(z=>setTimeout(z,(1+i)*1200+Math.random()*1500));continue}
+    if(r.ok)return r.d;if(r.retry&&SAFE.test(fn)&&i<6){if(i)toast('使用人數較多，正在自動重試，請不要關閉頁面');await new Promise(z=>setTimeout(z,(1+i)*1000+Math.random()*2500));continue}
     const e=new Error(r.msg);e.auth=r.auth;throw e}}
   finally{if(!--busy){$('busy').hidden=true;document.body.classList.remove('wait')}}}
 const sum=a=>a.reduce((x,y)=>x+(y??0),0);
